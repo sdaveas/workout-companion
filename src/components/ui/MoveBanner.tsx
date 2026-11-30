@@ -35,16 +35,14 @@ export function MoveBanner() {
     setPhase('busy');
     setNote('');
     void pullFromOldSite()
-      .then(remember)
-      .catch((error: unknown) => {
-        const text = error instanceof Error ? error.message : 'That did not work. Try again.';
+      .then((message) => {
         // "nothing saved" is an answer, not a failure: say it, then step aside.
-        if (text === NOTHING_TO_MOVE) {
-          setPhase('empty');
-          return;
-        }
+        if (message === NOTHING_TO_MOVE) setPhase('empty');
+        else remember();
+      })
+      .catch((error: unknown) => {
         setPhase('error');
-        setNote(text);
+        setNote(error instanceof Error ? error.message : 'That did not work. Try again.');
       });
   }
 
