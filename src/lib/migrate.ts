@@ -10,6 +10,8 @@ import { usePrograms } from '../store/programsStore';
  */
 const OLD_SITE = 'https://sdaveas.github.io/workout-door/';
 const OLD_ORIGIN = 'https://sdaveas.github.io';
+/** Where the app lives now; a plain visit to the old copy is sent here. */
+export const NEW_SITE = 'https://workout.br3.space/';
 
 /** The old address answered, and it has nothing: the same "answer" as a finished move. */
 export const NOTHING_TO_MOVE = 'The old address has nothing saved.';

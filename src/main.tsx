@@ -2,7 +2,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
 import { parkSharedText } from './lib/device';
-import { handOver, onOldSite } from './lib/migrate';
+import { handOver, NEW_SITE, onOldSite } from './lib/migrate';
 import { payloadFromUrl, SHARE_PATH } from './lib/share';
 import './index.css';
 
@@ -29,11 +29,15 @@ if ('serviceWorker' in navigator) {
   });
 }
 
-// The app used to live on github.io, and storage does not follow a domain. When the
-// new address opens this one in a popup for the hand-off, this page is a reader, not
-// the app: it says what it is sending and nothing else.
+// The app used to live on github.io, and storage does not follow a domain. A plain
+// visit to that copy is a lost visitor, so send them to the app; only the hand-off
+// popup (window.opener) stays, because that is the one thing this address can still
+// do. `?stay` is the way in when the popup is blocked and someone needs a file out.
 const root = document.getElementById('root')!;
-if (onOldSite() && window.opener) {
+const staying = new URLSearchParams(location.search).has('stay');
+if (onOldSite() && !window.opener && !staying) {
+  location.replace(NEW_SITE + location.hash);
+} else if (onOldSite() && window.opener) {
   root.innerHTML =
     '<p class="mx-auto max-w-sm p-6 text-body text-muted">Reading the data saved on this address…</p>';
   void handOver()
