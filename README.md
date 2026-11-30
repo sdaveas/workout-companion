@@ -1,8 +1,15 @@
 # Workout Companion
 
-https://sdaveas.github.io/workout-companion/
+https://workout.br3.space/
 
 Personal workout execution PWA. Import a program as JSON, run it set by set, offline.
+
+The app used to live at `https://sdaveas.github.io/workout-companion/`. Browser storage
+belongs to an origin and does not follow a domain, so the old copy keeps its own data:
+Home offers **Bring my data from the old address**, which opens that copy in a popup and
+lets it hand the programs and history over. The old copy is still served at
+`https://sdaveas.github.io/workout-door/` for exactly that, and for a file export if the
+popup is blocked.
 
 - `docs/spec.md` — product contract (what).
 - `docs/designs/workout-companion.md` — design (how, and what was rejected).
@@ -53,7 +60,7 @@ npm run build && npm run preview   # service worker, offline, installable
 ```
 
 Deploy: GitHub Pages via `.github/workflows/deploy.yml` (push to `main`). One-time setup:
-repo → **Settings → Pages → Source: GitHub Actions**. The workflow builds with
-`BASE=/<repo>/` so assets, manifest and the service worker resolve under the project
-subpath; the app is a hash router, so no 404 fallback is needed. Live at
-`https://<user>.github.io/<repo>/`.
+repo → **Settings → Pages → Source: GitHub Actions**, custom domain `workout.br3.space`.
+The build is at base `/`; the app is a hash router, so no 404 fallback is needed. The old
+origin carries a frozen copy, built once with `BASE=/workout-door/` and pushed to
+`sdaveas/workout-door` by hand — the only page that can still read the data stored there.
