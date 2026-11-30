@@ -64,6 +64,9 @@ export async function pullFromOldSite(): Promise<string> {
   });
 
   opened.close();
+  if (backup.programs.length === 0 && backup.sessions.length === 0) {
+    return 'The old address has nothing saved, so there is nothing to bring across.';
+  }
   return importBackupFile(
     new File([JSON.stringify(backup)], 'workout-companion-backup.json', {
       type: 'application/json',
