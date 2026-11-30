@@ -54,16 +54,19 @@ export function MoveBanner() {
       </p>
       {note && <p className="mt-2 text-xs text-danger">{note}</p>}
       {phase === 'empty' ? (
-        <Button
-          variant="secondary"
-          className="mt-3 w-full"
-          onClick={() => {
-            remember();
-            setPhase('idle');
-          }}
-        >
-          Start fresh
-        </Button>
+        <>
+          <p className="mt-2 text-xs text-muted">The old address has nothing saved.</p>
+          <Button
+            variant="secondary"
+            className="mt-3 w-full"
+            onClick={() => {
+              remember();
+              setPhase('idle');
+            }}
+          >
+            Start fresh
+          </Button>
+        </>
       ) : (
         <Button
           variant="primary"
