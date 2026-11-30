@@ -16,7 +16,7 @@ import { DataIcon } from '../components/ui/icons';
 import { ActivityGrid } from '../components/ui/ActivityGrid';
 import { SessionRow } from '../components/ui/SessionRow';
 import { TransferSheet } from '../components/ui/TransferSheet';
-import { BringFromOldSite } from '../components/ui/BringFromOldSite';
+import { MoveBanner } from '../components/ui/MoveBanner';
 
 
 /**
@@ -143,6 +143,7 @@ export function Home() {
       />
 
       {error && <Banner message={error} onDismiss={clearError} />}
+      {loaded && <MoveBanner />}
 
       {card && (
         <section
@@ -183,15 +184,12 @@ export function Home() {
             </a>
           </div>
           {programs.length === 0 ? (
-            <>
-              <a
-                href="#/programs/new"
-                className="mt-2 flex h-12 items-center justify-center rounded-xl bg-accent text-body font-gym text-ink"
-              >
-                Build your first program
-              </a>
-              {loaded && <BringFromOldSite />}
-            </>
+            <a
+              href="#/programs/new"
+              className="mt-2 flex h-12 items-center justify-center rounded-xl bg-accent text-body font-gym text-ink"
+            >
+              Build your first program
+            </a>
           ) : (
             <ul className="mt-2 space-y-2">
               {programs.map((p) => (

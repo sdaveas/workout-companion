@@ -11,6 +11,9 @@ import { usePrograms } from '../store/programsStore';
 const OLD_SITE = 'https://sdaveas.github.io/workout-door/';
 const OLD_ORIGIN = 'https://sdaveas.github.io';
 
+/** The old address answered, and it has nothing: the same "answer" as a finished move. */
+export const NOTHING_TO_MOVE = 'The old address has nothing saved.';
+
 export function onOldSite(): boolean {
   return location.hostname === 'sdaveas.github.io';
 }
@@ -64,9 +67,7 @@ export async function pullFromOldSite(): Promise<string> {
   });
 
   opened.close();
-  if (backup.programs.length === 0 && backup.sessions.length === 0) {
-    return 'The old address has nothing saved, so there is nothing to bring across.';
-  }
+  if (backup.programs.length === 0 && backup.sessions.length === 0) return NOTHING_TO_MOVE;
   return importBackupFile(
     new File([JSON.stringify(backup)], 'workout-companion-backup.json', {
       type: 'application/json',
