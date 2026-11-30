@@ -15,6 +15,8 @@ export interface ProgramExercise {
   weightKg: number | null;
   perHand: boolean;
   restSeconds: number;
+  /** Break after the last set, before the next exercise. 0 = no break. */
+  nextRestSeconds: number;
   instructions: string[];
   commonMistakes: string[];
   equipment: string[];

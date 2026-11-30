@@ -629,7 +629,9 @@ export function ActiveWorkout() {
       return 'Continue when ready';
     }
     if (state.status === 'paused') {
-      if (pausedInRest) return formatClock(restLeft);
+      // A break with nothing frozen behind it (the last exercise) has no clock to show.
+      if (pausedInRest)
+        return state.restPausedMs != null ? formatClock(restLeft) : 'Continue when ready';
       if (auto) return formatClock(state.stagePausedMs ?? 0);
       if (!exercise) return null;
       return repsText(exercise.reps);

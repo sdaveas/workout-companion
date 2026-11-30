@@ -74,6 +74,30 @@ describe('parseProgram', () => {
     expect(issuesOf(withExercise({ rest_seconds: 601 }))[0].path).toBe('exercises[0].rest_seconds');
   });
 
+  it('reads a separate transition rest', () => {
+    const r = parseProgram(withExercise({ next_exercise_rest_seconds: 120 }));
+    expect(r.ok && r.program.exercises[0].nextRestSeconds).toBe(120);
+  });
+
+  it('rejects a transition rest over 600 seconds', () => {
+    expect(issuesOf(withExercise({ next_exercise_rest_seconds: 601 }))[0].path).toBe(
+      'exercises[0].next_exercise_rest_seconds',
+    );
+  });
+
+  it('inherits the set rest when the transition rest is absent', () => {
+    const r = parseProgram(fixture);
+    if (!r.ok) throw new Error('expected ok');
+    for (const e of r.program.exercises) expect(e.nextRestSeconds).toBe(e.restSeconds);
+  });
+
+  it('keeps an explicit 0 transition rest as no break', () => {
+    const r = parseProgram(withExercise({ next_exercise_rest_seconds: 0 }));
+    expect(r.ok && r.program.exercises[0].nextRestSeconds).toBe(0);
+    // and the set rest is untouched
+    expect(r.ok && r.program.exercises[0].restSeconds).toBeGreaterThan(0);
+  });
+
   it('rejects negative weight', () => {
     expect(issuesOf(withExercise({ weight: { value: -1, unit: 'kg' } }))[0].path).toBe(
       'exercises[0].weight.value',

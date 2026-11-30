@@ -86,6 +86,7 @@ and return home.
       "reps": { "min": 10, "max": 12 },
       "weight": { "value": 5.8, "unit": "kg", "per_hand": true },
       "rest_seconds": 90,
+      "next_exercise_rest_seconds": 120,
       "instructions": ["Keep your body straight"],
       "image_url": "https://example.com/press.png",
       "muscle_groups": ["chest", "triceps"]
@@ -98,10 +99,12 @@ Required: `schema_version`, `id`, `name`, `exercises[]`; per exercise `id`, `nam
 `sets`, `reps`, `rest_seconds`.
 Optional: `description`, `schedule.day` (one of `monday`…`sunday`),
 `estimated_duration_minutes`, `weight` (`value`, `unit` `kg|lb`, `per_hand`),
+`next_exercise_rest_seconds` (absent inherits `rest_seconds`; `0` means no break),
 `instructions[]`, `image_url`, `muscle_groups[]`, `common_mistakes[]`, `equipment[]`.
 
 Validation rules: exercise ids unique per program; `sets` positive integer; reps
-`min > 0`; `max >= min`; `rest_seconds` integer 0–600; `weight.value >= 0`; image URL
+`min > 0`; `max >= min`; `rest_seconds` and `next_exercise_rest_seconds` integer 0–600;
+`weight.value >= 0`; image URL
 valid http(s); unknown `schema_version` rejected with a useful error. Errors are
 actionable with field paths, e.g. `exercises[2].sets: Expected a positive integer.`
 Nothing invalid is silently dropped.

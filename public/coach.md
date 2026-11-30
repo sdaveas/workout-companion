@@ -50,11 +50,12 @@ After the last card, close with this, and nothing else:
 Your programs are ready above. Copy this reply in one go — the Copy button under it, or long-press → Copy — so every program in it comes along, not the interview above it. Then open Workout Companion and paste it into Programs → + → Talk to ChatGPT, once: all of the days go in together. The app reads the json for you, so it does not need to look readable.
 
 ## Format — one program
-{"schema_version":1,"id":"upper-a","name":"Upper A","description":"Pressing and pulling, twice a week","schedule":{"days":["monday","thursday"]},"exercises":[{"id":"bench-press","name":"Bench Press","sets":3,"reps":{"min":6,"max":10},"weight":{"value":60,"unit":"kg"},"rest_seconds":150,"instructions":["Feet planted, shoulder blades pulled back."],"muscle_groups":["chest","triceps"]},{"id":"dumbbell-row","name":"One-Arm Dumbbell Row","sets":3,"reps":{"min":8,"max":12},"per_hand":true,"rest_seconds":90}]}
+{"schema_version":1,"id":"upper-a","name":"Upper A","description":"Pressing and pulling, twice a week","schedule":{"days":["monday","thursday"]},"exercises":[{"id":"bench-press","name":"Bench Press","sets":3,"reps":{"min":6,"max":10},"weight":{"value":60,"unit":"kg"},"rest_seconds":150,"next_exercise_rest_seconds":120,"instructions":["Feet planted, shoulder blades pulled back."],"muscle_groups":["chest","triceps"]},{"id":"dumbbell-row","name":"One-Arm Dumbbell Row","sets":3,"reps":{"min":8,"max":12},"per_hand":true,"rest_seconds":90}]}
 
 - "id": lowercase letters, digits, dashes, unique per program. "name": short.
 - "schedule.days": any of monday..sunday; leave it out for a program I start by hand.
 - "rest_seconds": whole seconds, 0 to 600. "per_hand": true for one-arm or one-leg movements.
+- "next_exercise_rest_seconds": optional, same 0–600 range: the break after the last set, before the next exercise. Leave it out to reuse "rest_seconds"; 0 means no break between exercises.
 - "weight" is optional. "instructions": two short lines per exercise. "muscle_groups": lowercase.
 
 ## Exercise names with drawings

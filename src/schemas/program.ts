@@ -59,6 +59,13 @@ const exerciseSchema = z
       .int()
       .min(0, 'Rest must be between 0 and 600 seconds.')
       .max(600, 'Rest must be between 0 and 600 seconds.'),
+    // Between exercises; absent means "same as rest_seconds", and 0 means no break.
+    next_exercise_rest_seconds: z
+      .number()
+      .int()
+      .min(0, 'Rest must be between 0 and 600 seconds.')
+      .max(600, 'Rest must be between 0 and 600 seconds.')
+      .optional(),
     instructions: z.array(z.string()).optional(),
     common_mistakes: z.array(z.string()).optional(),
     equipment: z.array(z.string()).optional(),
@@ -131,6 +138,8 @@ function normalizeExercise(e: z.infer<typeof exerciseSchema>): ProgramExercise {
     weightKg,
     perHand: e.per_hand ?? e.weight?.per_hand ?? false,
     restSeconds: e.rest_seconds,
+    // Not a Zod default: absent must inherit, while an explicit 0 stays "no break".
+    nextRestSeconds: e.next_exercise_rest_seconds ?? e.rest_seconds,
     instructions: e.instructions ?? [],
     commonMistakes: e.common_mistakes ?? [],
     equipment: e.equipment ?? [],

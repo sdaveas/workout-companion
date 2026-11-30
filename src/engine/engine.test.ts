@@ -130,6 +130,71 @@ describe('set completion', () => {
   });
 });
 
+describe('transition rest', () => {
+  /** One exercise fully logged, with every between-set break skipped. */
+  const finishExercise = (s: WorkoutState): WorkoutState => {
+    for (let i = 0; i < 50 && s.status !== 'exercise_complete'; i += 1) {
+      s =
+        s.status === 'resting'
+          ? reduce(s, { type: 'SKIP_REST', now: T0 })
+          : reduce(s, { type: 'COMPLETE_SET', now: T0, reps: 8, weightKg: null });
+    }
+    return s;
+  };
+
+  /** The fixture with the first exercise's transition break set explicitly. */
+  const withTransition = (seconds: number): Program => ({
+    ...program,
+    exercises: program.exercises.map((e, i) => (i === 0 ? { ...e, nextRestSeconds: seconds } : e)),
+  });
+
+  const begun = (p: Program) =>
+    reduce(createSession(p, T0, 'sid'), { type: 'START', now: T0 });
+
+  it('uses the transition rest after the last set of an exercise', () => {
+    const s = finishExercise(begun(withTransition(120)));
+    expect(s.status).toBe('exercise_complete');
+    expect(s.restDurationMs).toBe(120_000);
+    expect(remainingSeconds(s, T0)).toBe(120);
+  });
+
+  it('starts no clock when the transition rest is 0', () => {
+    const s = finishExercise(begun(withTransition(0)));
+    expect(s.status).toBe('exercise_complete');
+    expect(s.restStartedAt).toBeNull();
+    expect(remainingMs(s, T0)).toBe(0);
+  });
+
+  it('starts no clock after the last exercise of the program', () => {
+    const single: Program = { ...program, exercises: [program.exercises[0]] };
+    const s = finishExercise(begun(single));
+    expect(s.status).toBe('exercise_complete');
+    expect(s.restStartedAt).toBeNull();
+    expect(s.restDurationMs).toBe(0);
+  });
+
+  it('resets the transition clock to the transition rest, not the set rest', () => {
+    let s = finishExercise(begun(withTransition(120)));
+    s = reduce(s, { type: 'ADJUST_REST', now: T0, seconds: 30 });
+    expect(remainingSeconds(s, T0)).toBe(150);
+    s = reduce(s, { type: 'RESTART_REST', now: T0 });
+    expect(remainingSeconds(s, T0)).toBe(120);
+  });
+
+  it('does not feed a transition adjustment back into the set rest', () => {
+    let s = reduce(started(), { type: 'COMPLETE_SET', now: T0, reps: 8, weightKg: null });
+    s = reduce(s, { type: 'ADJUST_REST', now: T0, seconds: 15 });
+    // A between-set adjustment is remembered: 90 + 15.
+    expect(s.restUsed?.[0]).toBe(105);
+
+    s = finishExercise(reduce(s, { type: 'SKIP_REST', now: T0 }));
+    expect(s.status).toBe('exercise_complete');
+    const adjusted = reduce(s, { type: 'ADJUST_REST', now: T0, seconds: 15 });
+    expect(adjusted.restStartedAt).not.toBeNull();
+    expect(adjusted.restUsed?.[0]).toBe(105);
+  });
+});
+
 describe('rest timer', () => {
   const resting = () =>
     reduce(started(), { type: 'COMPLETE_SET', now: T0 + 60_000, reps: 8, weightKg: null });
@@ -308,7 +373,7 @@ describe('per-hand sets', () => {
   const oneArm: Program = {
     ...program,
     exercises: [
-      { ...program.exercises[0], id: 'one-arm', name: 'One-arm Row', sets: 2, restSeconds: 60, perHand: true },
+      { ...program.exercises[0], id: 'one-arm', name: 'One-arm Row', sets: 2, restSeconds: 60, nextRestSeconds: 60, perHand: true },
     ],
   };
   const startedOneArm = () => reduce(createSession(oneArm, T0, 'sid'), { type: 'START', now: T0 });
@@ -330,7 +395,11 @@ describe('per-hand sets', () => {
   });
 
   it('rests after the last hand too', () => {
-    let s = startedOneArm();
+    const twoLifts: Program = {
+      ...oneArm,
+      exercises: [oneArm.exercises[0], program.exercises[1]],
+    };
+    let s = reduce(createSession(twoLifts, T0, 'sid'), { type: 'START', now: T0 });
     for (let i = 0; i < 4; i += 1) {
       s = reduce(s, { type: 'COMPLETE_SET', now: T0, reps: 8, weightKg: null });
       if (s.status === 'resting') s = reduce(s, { type: 'SKIP_REST', now: T0 });

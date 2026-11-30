@@ -194,6 +194,17 @@ function completeSet(
 
   if (!moreSets) {
     // The break after the last set of an exercise is the break before the next one.
+    // The last exercise of the program has nowhere to go, so it gets no clock at all.
+    const lastOfProgram = s.currentExerciseIndex >= s.program.exercises.length - 1;
+    const transition =
+      !lastOfProgram && exercise.nextRestSeconds > 0
+        ? {
+            restStartedAt: e.now,
+            restDurationMs: exercise.nextRestSeconds * 1000,
+            restPausedMs: null,
+            restCount: s.restCount + 1,
+          }
+        : clearedRest();
     return {
       ...s,
       exerciseRecords: records.map((r, i) =>
@@ -202,7 +213,7 @@ function completeSet(
       undoStack: withUndo(s),
       status: 'exercise_complete',
       draft: null,
-      ...rest,
+      ...transition,
       ...clearedStage(),
     };
   }
@@ -405,6 +416,9 @@ function resume(s: WorkoutState, e: { now: number }): WorkoutState {
  */
 function rememberRest(s: WorkoutState, restDurationMs: number): WorkoutState {
   if (!Number.isFinite(restDurationMs) || restDurationMs <= 0) return s;
+  // ponytail: a transition break is not the exercise's set rest; feeding it back would
+  // make the summary rewrite rest_seconds (programUpdate) from a break the user adjusted.
+  if (s.status === 'exercise_complete') return s;
   const restUsed = [...(s.restUsed ?? s.program.exercises.map((e) => e.restSeconds))];
   const seconds = Math.round(restDurationMs / 1000);
   if (restUsed[s.currentExerciseIndex] === seconds) return s;
@@ -418,7 +432,12 @@ function adjustRest(s: WorkoutState, e: Extract<WorkoutEvent, { type: 'ADJUST_RE
 }
 
 function restart(s: WorkoutState, e: { now: number }): WorkoutState {
-  const rest = restartRest(s, e.now, currentExercise(s).restSeconds);
+  const exercise = currentExercise(s);
+  // On the exercise break the clock is the transition, not the between-set rest.
+  const prescribed =
+    s.status === 'exercise_complete' ? exercise.nextRestSeconds : exercise.restSeconds;
+  if (prescribed === 0) return s;
+  const rest = restartRest(s, e.now, prescribed);
   return rememberRest({ ...s, ...rest }, rest.restDurationMs);
 }
 

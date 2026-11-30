@@ -2,6 +2,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
 import { parkSharedText } from './lib/device';
+import { handOver, onOldSite } from './lib/migrate';
 import { payloadFromUrl, SHARE_PATH } from './lib/share';
 import './index.css';
 
@@ -28,8 +29,25 @@ if ('serviceWorker' in navigator) {
   });
 }
 
-createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    <App />
-  </StrictMode>,
-);
+// The app used to live on github.io, and storage does not follow a domain. When the
+// new address opens this one in a popup for the hand-off, this page is a reader, not
+// the app: it says what it is sending and nothing else.
+const root = document.getElementById('root')!;
+if (onOldSite() && window.opener) {
+  root.innerHTML =
+    '<p class="mx-auto max-w-sm p-6 text-body text-muted">Reading the data saved on this address…</p>';
+  void handOver()
+    .then((message) => {
+      root.innerHTML = `<p class="mx-auto max-w-sm p-6 text-body">${message}</p>`;
+    })
+    .catch(() => {
+      root.innerHTML =
+        '<p class="mx-auto max-w-sm p-6 text-body">Could not read the data here. Close this window and export a file instead.</p>';
+    });
+} else {
+  createRoot(root).render(
+    <StrictMode>
+      <App />
+    </StrictMode>,
+  );
+}

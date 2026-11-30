@@ -90,13 +90,13 @@ describe('auto mode', () => {
     expect(autoRemainingMs(s, T0 + 10_000_000)).toBe(0);
   });
 
-  it('does not wait on the ghost break after the final set', () => {
+  it('does not start a break after the final set', () => {
     let s = auto(lastSet);
     s = run(s, { type: 'COMPLETE_SET', now: T0 + 25_000, reps: 10, weightKg: null });
     expect(s.status).toBe('exercise_complete');
-    expect(s.restStartedAt).not.toBe(null); // the engine still records it
+    // Nothing follows the last exercise, so there is no break to wait on.
+    expect(s.restStartedAt).toBe(null);
     expect(dueAction(s, T0 + 25_001)).toEqual({ type: 'NEXT_EXERCISE' });
-    expect(dueAction(s, T0 + 300_000)).toEqual({ type: 'NEXT_EXERCISE' });
   });
 
   it('skips a zero-second break and starts the next set clock', () => {
@@ -219,6 +219,20 @@ describe('estimated time left', () => {
 
     const after = run(s, { type: 'COMPLETE_SET', now: T0 + 25_000, reps: 10, weightKg: null });
     expect(estimatedRemainingMs(after, T0 + 25_000)).toBe(60_000 + 25_000 + 60_000 + 30_000);
+  });
+
+  it('counts the transition break, not the between-set rest, after a final set', () => {
+    const spread = programOf({
+      schema_version: 1,
+      id: 'spread',
+      name: 'Spread',
+      exercises: [
+        { id: 'a', name: 'Biceps Curl', sets: 2, reps: { min: 8, max: 10 }, rest_seconds: 60, next_exercise_rest_seconds: 120 },
+        { id: 'b', name: 'Plank', sets: 1, reps: { min: 30, max: 30 }, rest_seconds: 0 },
+      ],
+    });
+    // Curl 25 + 60 break, curl 25 + 120 transition, plank 30.
+    expect(estimatedRemainingMs(auto(spread), T0)).toBe(25_000 + 60_000 + 25_000 + 120_000 + 30_000);
   });
 
   it('counts the live auto remainder for the current set', () => {

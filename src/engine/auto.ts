@@ -73,7 +73,8 @@ export function dueAction(s: WorkoutState, now: number): WorkoutAction | null {
   }
 
   if (s.status === 'exercise_complete') {
-    // The engine records a break after the final set too; with nowhere to go, don't wait.
+    // A session saved before the transition rest existed may carry a ghost break after
+    // the final set; with nowhere to go, don't wait for it.
     const last = s.currentExerciseIndex >= s.program.exercises.length - 1;
     if (last || s.restStartedAt == null || remainingMs(s, now) === 0) {
       return { type: 'NEXT_EXERCISE' };

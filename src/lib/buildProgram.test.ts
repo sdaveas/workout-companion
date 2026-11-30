@@ -36,6 +36,19 @@ describe('buildProgramJson', () => {
     expect(result.program.exercises[1].weightKg).toBeNull();
   });
 
+  it('writes the transition rest and reads it back into the draft', () => {
+    const draft = emptyDraft();
+    draft.name = 'Two';
+    draft.exercises = [
+      { ...emptyExercise(), name: 'Squat', restSeconds: 60, nextRestSeconds: 120 },
+    ];
+    const result = parseProgram(buildProgramJson(draft));
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.program.exercises[0]).toMatchObject({ restSeconds: 60, nextRestSeconds: 120 });
+    expect(draftFromProgram(result.program).exercises[0].nextRestSeconds).toBe(120);
+  });
+
   it('accepts "bodyweight" and "20kg" in the weight field', () => {
     const draft = emptyDraft();
     draft.exercises = [

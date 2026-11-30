@@ -15,9 +15,11 @@ export const SHARE_PATH = '#/add/';
  */
 const VERSION = '1';
 /** Binary wire. `1` stays readable forever; this is what we emit. */
-const VERSION_BINARY = '2';
+const VERSION_BINARY = '3';
+/** Written before the transition rest existed: rest_seconds covered both breaks. */
+const VERSION_BINARY_OLD = '2';
 
-type WireExercise = [number | string, number, number, number, number, 0 | 1, number];
+type WireExercise = [number | string, number, number, number, number, 0 | 1, number, number?];
 
 /** One logged set. A unilateral movement keeps both hands: the weak side is the point. */
 export interface PerformedSet {
@@ -41,6 +43,8 @@ interface PlanRow {
   weightKg: number | null;
   perHand: boolean;
   rest: number;
+  /** Break before the next exercise; equal to `rest` when the program does not say. */
+  nextRest: number;
 }
 
 /** The canonical program JSON the importer parses. Both wires end here. */
@@ -58,6 +62,8 @@ function programJson(name: string, rows: PlanRow[], day?: string): string {
       ...(row.weightKg != null ? { weight: { value: row.weightKg, unit: 'kg' } } : {}),
       ...(row.perHand ? { per_hand: true } : {}),
       rest_seconds: row.rest,
+      // Omitted when it is the same number: an older build still reads the link.
+      ...(row.nextRest !== row.rest ? { next_exercise_rest_seconds: row.nextRest } : {}),
     };
   });
 
@@ -78,7 +84,7 @@ function fromWire(wire: unknown): { json: string; performed?: Performed } | null
 
   const plan: PlanRow[] = rows.map((row) => {
     if (!Array.isArray(row) || row.length < 7) throw new Error('bad exercise');
-    const [code, sets, min, max, weight, perHand, rest] = row as WireExercise;
+    const [code, sets, min, max, weight, perHand, rest, nextRest] = row as WireExercise;
     const exerciseName = typeof code === 'number' ? EXERCISE_LIBRARY[code]?.name : code;
     if (typeof exerciseName !== 'string' || !exerciseName) throw new Error('unknown exercise');
     return {
@@ -89,6 +95,7 @@ function fromWire(wire: unknown): { json: string; performed?: Performed } | null
       weightKg: typeof weight === 'number' && weight >= 0 ? weight : null,
       perHand: perHand === 1,
       rest,
+      nextRest: typeof nextRest === 'number' ? nextRest : rest,
     };
   });
 
@@ -238,6 +245,7 @@ function packPrograms(programs: Program[], performed?: Performed): Uint8Array {
       varint(out, weightCode(exercise.weightKg));
       varint(out, exercise.perHand ? 1 : 0);
       varint(out, Math.max(0, Math.round(exercise.restSeconds)));
+      varint(out, Math.max(0, Math.round(exercise.nextRestSeconds)));
     }
 
     // Numbers belong to one workout, so only a single-program link carries them.
@@ -298,7 +306,7 @@ function readNumbers(reader: Reader, exercises: number): Performed {
   return performed;
 }
 
-function unpackPrograms(bytes: Uint8Array): SharedPrograms {
+function unpackPrograms(bytes: Uint8Array, hasNextRest = true): SharedPrograms {
   const reader = new Reader(bytes);
   const count = reader.varint();
   if (count < 1 || count > 50) throw new Error('bad program count');
@@ -319,6 +327,8 @@ function unpackPrograms(bytes: Uint8Array): SharedPrograms {
       const weight = reader.varint();
       const flags = reader.varint();
       const rest = reader.varint();
+      // A link from before the transition rest: the one number covers both breaks.
+      const nextRest = hasNextRest ? reader.varint() : rest;
       rows.push({
         name: exerciseName,
         sets,
@@ -327,6 +337,7 @@ function unpackPrograms(bytes: Uint8Array): SharedPrograms {
         weightKg: fromWeightCode(weight),
         perHand: (flags & 1) === 1,
         rest,
+        nextRest,
       });
     }
     if (reader.varint() === 1) performed = readNumbers(reader, exerciseCount);
@@ -339,14 +350,14 @@ function unpackPrograms(bytes: Uint8Array): SharedPrograms {
   return { ok: true, programs, ...(performed ? { performed } : {}) };
 }
 
-async function decodeBinary(payload: string): Promise<SharedPrograms> {
+async function decodeBinary(payload: string, hasNextRest = true): Promise<SharedPrograms> {
   const bytes = fromB64url(payload);
   if (bytes.length < 2) throw new Error('short payload');
   const flag = bytes[0];
   const body = bytes.subarray(1);
-  if ((flag & FLAG_GZIP) !== 0) return unpackPrograms(await unpack(body));
-  if ((flag & FLAG_DEFLATE_RAW) !== 0) return unpackPrograms(await inflateRaw(body));
-  return unpackPrograms(body);
+  if ((flag & FLAG_GZIP) !== 0) return unpackPrograms(await unpack(body), hasNextRest);
+  if ((flag & FLAG_DEFLATE_RAW) !== 0) return unpackPrograms(await inflateRaw(body), hasNextRest);
+  return unpackPrograms(body, hasNextRest);
 }
 
 /** A finished session: the same plan, plus what was logged. */
@@ -416,10 +427,16 @@ export type SharedPrograms =
 
 /** One link, one program or many. A single program reads exactly as it always did. */
 export async function decodePrograms(payload: string): Promise<SharedPrograms> {
-  // The binary wire first: it is what this build writes.
-  if (payload.startsWith(VERSION_BINARY) && /^[A-Za-z0-9_-]+$/.test(payload.slice(1))) {
+  // The binary wire first: it is what this build writes. Version 2 has no transition rest.
+  const binary =
+    payload.startsWith(VERSION_BINARY) && /^[A-Za-z0-9_-]+$/.test(payload.slice(1))
+      ? { version: VERSION_BINARY }
+      : payload.startsWith(VERSION_BINARY_OLD) && /^[A-Za-z0-9_-]+$/.test(payload.slice(1))
+        ? { version: VERSION_BINARY_OLD }
+        : null;
+  if (binary) {
     try {
-      return await decodeBinary(payload.slice(1));
+      return await decodeBinary(payload.slice(1), binary.version === VERSION_BINARY);
     } catch {
       return notAProgram();
     }

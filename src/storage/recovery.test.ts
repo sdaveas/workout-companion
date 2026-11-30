@@ -24,6 +24,7 @@ const program: Program = {
       weightKg: 20,
       perHand: false,
       restSeconds: 90,
+      nextRestSeconds: 90,
       instructions: [],
       commonMistakes: [],
       equipment: [],

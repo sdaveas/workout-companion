@@ -61,6 +61,9 @@ interface Row {
   /** What edit mode types in: the weight without the unit, as the draft holds it. */
   weightKg: string;
   rest: number;
+  /** Break before the next exercise; only shown when it differs from `rest`. */
+  nextRest: number;
+  showNextRest: boolean;
   perHand: boolean;
   instructions: string[];
 }
@@ -141,6 +144,9 @@ function ProgramView({ program, startEditing }: { program: Program; startEditing
         weightKg: e.weightKg,
         weight: e.weightKg.trim() ? `${e.weightKg.trim()} kg` : 'Bodyweight',
         rest: e.restSeconds,
+        nextRest: e.nextRestSeconds,
+        // Editing always offers the field; reading only when it says something new.
+        showNextRest: true,
         perHand: e.perHand,
         instructions: [],
       }))
@@ -153,6 +159,8 @@ function ProgramView({ program, startEditing }: { program: Program; startEditing
         weightKg: e.weightKg == null ? '' : String(e.weightKg),
         weight: formatWeight(e.weightKg),
         rest: e.restSeconds,
+        nextRest: e.nextRestSeconds,
+        showNextRest: e.nextRestSeconds !== e.restSeconds,
         perHand: e.perHand,
         instructions: e.instructions,
       }));
@@ -278,7 +286,9 @@ function ProgramView({ program, startEditing }: { program: Program; startEditing
               />
             </div>
 
-            <div className="mt-3 grid grid-cols-3 gap-2">
+            <div
+              className={`mt-3 grid gap-2 ${row.showNextRest ? 'grid-cols-4' : 'grid-cols-3'}`}
+            >
               <Cell label="Weight">
                 {editing ? (
                   <input
@@ -300,6 +310,16 @@ function ProgramView({ program, startEditing }: { program: Program; startEditing
                 max={600}
                 onChange={editing ? (v) => d.patchExercise(i, { restSeconds: v }) : undefined}
               />
+              {row.showNextRest && (
+                <NumCell
+                  label="Next rest s"
+                  value={row.nextRest}
+                  max={600}
+                  onChange={
+                    editing ? (v) => d.patchExercise(i, { nextRestSeconds: v }) : undefined
+                  }
+                />
+              )}
               <Cell label="×2">
                 {editing ? (
                   // The label is the target: 44×44 around a 20 px box, so the tick

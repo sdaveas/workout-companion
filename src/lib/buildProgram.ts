@@ -8,6 +8,8 @@ export interface DraftExercise {
   weightKg: string;
   perHand: boolean;
   restSeconds: number;
+  /** Break before the next exercise; equal to restSeconds unless changed. */
+  nextRestSeconds: number;
 }
 
 export interface ProgramDraft {
@@ -25,6 +27,7 @@ export const emptyExercise = (): DraftExercise => ({
   weightKg: '',
   perHand: false,
   restSeconds: 90,
+  nextRestSeconds: 90,
 });
 
 /** A new program starts with nothing in it; the first exercise is the user's to add. */
@@ -72,6 +75,7 @@ export function draftFromProgram(program: Program): ProgramDraft {
       weightKg: e.weightKg == null ? '' : String(e.weightKg),
       perHand: e.perHand,
       restSeconds: e.restSeconds,
+      nextRestSeconds: e.nextRestSeconds,
     })),
   };
 }
@@ -102,6 +106,7 @@ export function buildProgramJson(draft: ProgramDraft, id?: string, base?: Progra
           ...(e.perHand ? { per_hand: true } : {}),
           ...(kg != null ? { weight: { value: kg, unit: 'kg' } } : {}),
           rest_seconds: e.restSeconds,
+          next_exercise_rest_seconds: e.nextRestSeconds,
           ...(instructions.length > 0 ? { instructions } : {}),
         };
       }),

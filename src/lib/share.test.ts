@@ -73,9 +73,44 @@ describe('share link', () => {
     if (!back.ok) return;
     expect(back.program.name).toBe(program.name);
     const plan = (p: Program) =>
-      p.exercises.map((e) => [e.name, e.sets, e.reps, e.weightKg, e.perHand, e.restSeconds]);
+      p.exercises.map((e) => [
+        e.name,
+        e.sets,
+        e.reps,
+        e.weightKg,
+        e.perHand,
+        e.restSeconds,
+        e.nextRestSeconds,
+      ]);
     expect(plan(back.program)).toEqual(plan(program));
     expect(back.program.scheduleDays).toEqual([]); // the receiver picks the week
+  });
+
+  it('carries a separate transition rest', async () => {
+    const withTransition: Program = {
+      ...program,
+      exercises: program.exercises.map((e, i) => (i === 0 ? { ...e, nextRestSeconds: 120 } : e)),
+    };
+    const back = await decodeProgram(await encodeProgram(withTransition));
+    expect(back.ok).toBe(true);
+    if (!back.ok) return;
+    expect(back.program.exercises[0].nextRestSeconds).toBe(120);
+    expect(back.program.exercises[0].restSeconds).toBe(
+      withTransition.exercises[0].restSeconds,
+    );
+  });
+
+  it('still opens a link written before the transition rest', async () => {
+    // Captured from this build before next_exercise_rest_seconds joined the wire.
+    const old =
+      '2AmPkDM8vys4vLVFwYmPgCCgtztAtLShmZmNhYIhiYuZismaMYhDxz0vVTSzKVXApzU1KSs3JUQjKLwfJMUTxQigGKf-y1KKM1MQUhZCizOTUgmIF14qS1LzizPw8JpAKGwZuJ4i4c2lRDkiI0YYBAA';
+    const back = await decodePrograms(old);
+    expect(back.ok).toBe(true);
+    if (!back.ok) return;
+    expect(back.programs[0].name).toBe('Workout B');
+    expect(back.programs[0].exercises).toHaveLength(6);
+    // The one number the sender had covers both breaks.
+    for (const e of back.programs[0].exercises) expect(e.nextRestSeconds).toBe(e.restSeconds);
   });
 
   it('carries a preview version so a changed card is re-fetched', async () => {

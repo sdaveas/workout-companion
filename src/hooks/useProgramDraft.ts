@@ -57,6 +57,7 @@ export function useProgramDraft(initial?: Program) {
           weightKg: '',
           perHand: known.perHand ?? false,
           restSeconds: known.restSeconds,
+          nextRestSeconds: known.restSeconds,
         },
       ],
     }));

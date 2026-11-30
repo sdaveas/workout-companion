@@ -43,9 +43,12 @@ export function estimatedRemainingMs(s: WorkoutState, now: number): number {
         total += setBudgetSeconds(exercise) * 1000;
       }
       first = false;
-      const lastOfProgram =
-        i === s.program.exercises.length - 1 && j === record.sets.length - 1;
-      if (set.side !== 'left' && !lastOfProgram) total += exercise.restSeconds * 1000;
+      const lastOfSetList = j === record.sets.length - 1;
+      const lastOfProgram = i === s.program.exercises.length - 1 && lastOfSetList;
+      if (set.side !== 'left' && !lastOfProgram) {
+        // The break after the last set is the transition, not the between-set rest.
+        total += (lastOfSetList ? exercise.nextRestSeconds : exercise.restSeconds) * 1000;
+      }
     });
   });
 

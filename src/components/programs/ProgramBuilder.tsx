@@ -166,18 +166,23 @@ export function ProgramBuilder({
                 max={600}
                 onChange={(restSeconds) => patchExercise(i, { restSeconds })}
               />
-              <label className="flex min-h-11 flex-col justify-end pb-1 text-body">
-                <span className="flex items-center gap-2">
-                  <input
-                    type="checkbox"
-                    checked={ex.perHand}
-                    onChange={(e) => patchExercise(i, { perHand: e.target.checked })}
-                    className="h-6 w-6 shrink-0 appearance-none rounded border border-line bg-field accent-accent checked:border-accent checked:bg-accent"
-                  />
-                  Repeat for each hand
-                </span>
-              </label>
+              <Num
+                label="Next rest s"
+                value={ex.nextRestSeconds}
+                max={600}
+                onChange={(nextRestSeconds) => patchExercise(i, { nextRestSeconds })}
+              />
             </div>
+
+            <label className="mt-2 flex min-h-11 items-center gap-2 text-body">
+              <input
+                type="checkbox"
+                checked={ex.perHand}
+                onChange={(e) => patchExercise(i, { perHand: e.target.checked })}
+                className="h-6 w-6 shrink-0 appearance-none rounded border border-line bg-field accent-accent checked:border-accent checked:bg-accent"
+              />
+              Repeat for each hand
+            </label>
           </li>
         ))}
       </ul>
