@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import 'fake-indexeddb/auto';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { ProposalCard, readProposal } from './Coach';
 import { Coach } from './Coach';
@@ -32,6 +32,7 @@ const block = (text: string) => '```json\n' + text + '\n```';
 
 afterEach(() => {
   cleanup();
+  localStorage.clear();
   vi.unstubAllGlobals();
   usePrograms.setState({ programs: [], loaded: false });
 });
@@ -223,6 +224,8 @@ describe('the coach screen', () => {
 });
 
 describe('the choices under a reply', () => {
+  beforeEach(() => localStorage.setItem('wc:coach-buttons', 'on'));
+
   /** Stream one canned reply, and hand back the last body the app sent. */
   function stub(reply: string) {
     let sent: { messages: { role: string; content: string }[] } | null = null;
@@ -270,6 +273,29 @@ describe('the choices under a reply', () => {
     await waitFor(() => expect(sent().at(-1)).toEqual({ role: 'user', content: 'Three days' }));
     // The button became a bubble, so it cannot be tapped twice.
     expect(screen.queryByRole('group', { name: 'Choose a reply' })).toBeTruthy();
+  });
+
+  it('is off until asked, and writes the choices into the reply instead', async () => {
+    localStorage.clear();
+    stub(asking);
+    render(<Coach />);
+    fireEvent.change(screen.getByLabelText('Message to the coach'), { target: { value: 'Hi' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+
+    await waitFor(() => expect(screen.getByText(/1\. Two days/)).toBeTruthy());
+    expect(screen.getByText(/2\. Three days/)).toBeTruthy();
+    expect(screen.queryByRole('group', { name: 'Choose a reply' })).toBeNull();
+  });
+
+  it('remembers the switch across visits', async () => {
+    localStorage.clear();
+    const { unmount } = render(<Coach />);
+    fireEvent.click(screen.getByRole('button', { name: /Answer buttons off/ }));
+    expect(localStorage.getItem('wc:coach-buttons')).toBe('on');
+    unmount();
+
+    render(<Coach />);
+    expect(screen.getByRole('button', { name: /Answer buttons on/ })).toBeTruthy();
   });
 
   it('offers no buttons when the reply has no options block', async () => {

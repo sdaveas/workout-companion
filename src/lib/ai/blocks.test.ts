@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseOptions, splitBlocks, withoutBlocks } from './blocks';
+import { parseOptions, replyText, splitBlocks, withoutBlocks } from './blocks';
 
 describe('withoutBlocks', () => {
   it('leaves a reply with no blocks alone', () => {
@@ -35,6 +35,22 @@ describe('splitBlocks', () => {
 
   it('strips an inline language tag too', () => {
     expect(splitBlocks('```json {"id":"x"} ```').blocks).toEqual(['{"id":"x"}']);
+  });
+});
+
+describe('replyText', () => {
+  const asking = 'How many days a week?\n```options\n["Two days","Three days"]\n```';
+
+  it('shows only the prose when the buttons are drawn under the reply', () => {
+    expect(replyText(asking, true)).toBe('How many days a week?');
+  });
+
+  it('writes the choices out when the buttons are off', () => {
+    expect(replyText(asking, false)).toBe('How many days a week?\n\n1. Two days\n2. Three days');
+  });
+
+  it('still hides a program, which is never something to read', () => {
+    expect(replyText('Here.\n```json\n{"id":"x"}\n```', false)).toBe('Here.');
   });
 });
 

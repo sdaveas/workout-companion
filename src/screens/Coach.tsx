@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ScreenHeader } from '../components/ui/ScreenHeader';
 import { Thumb } from '../components/exercise/Thumb';
 import { coachChat, type ChatTurn } from '../lib/ai/client';
-import { parseOptions, withoutBlocks } from '../lib/ai/blocks';
+import { parseOptions, replyText } from '../lib/ai/blocks';
 import { coachContext } from '../lib/coachContext';
 import { extractJsonBlocks } from '../lib/chatPrompt';
 import { diffChanges, repsLabel, weightLabel, type ChangeItem } from '../lib/diffProgram';
@@ -60,6 +60,21 @@ export function readProposal(text: string, saved: Program[]): Proposal | null {
 const aborted = (err: unknown) =>
   err instanceof Error && (err.name === 'AbortError' || err.name === 'TimeoutError');
 
+/**
+ * The reply buttons are on by default only once they have earned it: tapping a chip
+ * sends it verbatim, which is faster for "Three days" and wrong for a sentence the
+ * user would have phrased differently. Off, the choices are a plain list in the reply.
+ */
+const BUTTONS_KEY = 'wc:coach-buttons';
+
+function readButtons(): boolean {
+  try {
+    return localStorage.getItem(BUTTONS_KEY) === 'on';
+  } catch {
+    return false;
+  }
+}
+
 export function Coach({ programId }: { programId?: string }) {
   const programs = usePrograms((s) => s.programs);
   const programsLoaded = usePrograms((s) => s.loaded);
@@ -67,6 +82,7 @@ export function Coach({ programId }: { programId?: string }) {
   const loadHistory = useSession((s) => s.loadHistory);
 
   const [messages, setMessages] = useState<ChatTurn[]>([]);
+  const [buttons, setButtons] = useState(readButtons);
   const [streaming, setStreaming] = useState('');
   const [input, setInput] = useState('');
   const [busy, setBusy] = useState(false);
@@ -222,7 +238,19 @@ export function Coach({ programId }: { programId?: string }) {
   // tapping it would answer a question that has moved on.
   const last = messages[messages.length - 1];
   const choices =
-    !busy && !streaming && last?.role === 'assistant' ? parseOptions(last.content) : [];
+    buttons && !busy && !streaming && last?.role === 'assistant'
+      ? parseOptions(last.content)
+      : [];
+
+  function toggleButtons() {
+    const next = !buttons;
+    setButtons(next);
+    try {
+      localStorage.setItem(BUTTONS_KEY, next ? 'on' : 'off');
+    } catch {
+      // Private mode: the setting lasts for this visit, which is enough.
+    }
+  }
 
   return (
     <main className="mx-auto max-w-md px-5 pb-[max(2rem,env(safe-area-inset-bottom))] pt-[max(1rem,env(safe-area-inset-top))]">
@@ -255,11 +283,11 @@ export function Coach({ programId }: { programId?: string }) {
               {program ? `Focus: ${program.name} · ` : ''}all programs and recent history
             </p>
           ) : (
-            <Bubble key={i} role={turn.role} text={turn.content} />
+            <Bubble key={i} role={turn.role} text={turn.content} buttons={buttons} />
           ),
         )}
 
-        {streaming && <Bubble role="assistant" text={streaming} caret />}
+        {streaming && <Bubble role="assistant" text={streaming} caret buttons={buttons} />}
         {busy && !streaming && <p className="text-body text-muted">Thinking…</p>}
 
         {choices.length > 0 && (
@@ -348,6 +376,13 @@ export function Coach({ programId }: { programId?: string }) {
             </button>
           )}
         </form>
+        <button
+          type="button"
+          onClick={toggleButtons}
+          className="h-10 w-full text-label uppercase tracking-label text-muted"
+        >
+          Answer buttons {buttons ? 'on' : 'off'}
+        </button>
       </div>
     </main>
   );
@@ -357,13 +392,16 @@ function Bubble({
   role,
   text,
   caret = false,
+  buttons = false,
 }: {
   role: ChatTurn['role'];
   text: string;
   caret?: boolean;
+  /** Draw the choices as chips instead of writing them out. */
+  buttons?: boolean;
 }) {
   const mine = role === 'user';
-  const shown = mine ? text : withoutBlocks(text);
+  const shown = mine ? text : replyText(text, buttons);
   if (!mine && !shown) return null;
   return (
     <div className={`flex ${mine ? 'justify-end' : 'justify-start'}`}>

@@ -70,6 +70,25 @@ export function parseOptions(text: string): string[] {
   return [];
 }
 
+/** The choices as a written list, for when the buttons are turned off. */
+export function numberedOptions(labels: string[]): string {
+  return labels.map((label, index) => `${index + 1}. ${label}`).join('\n');
+}
+
+/**
+ * What the bubble shows.
+ *
+ * With buttons on, the choices are drawn under the reply and only the prose is left.
+ * With them off the choices are written out, because a reply that asks a question has
+ * to stay answerable by typing. A program block is data either way and never appears.
+ */
+export function replyText(text: string, buttons: boolean): string {
+  const prose = withoutBlocks(text);
+  if (buttons) return prose;
+  const labels = parseOptions(text);
+  return labels.length > 0 ? `${prose}\n\n${numberedOptions(labels)}`.trim() : prose;
+}
+
 /** ```json\n{…} → {…}, and ```json {…} → {…}. */
 function body(raw: string): string {
   return raw
