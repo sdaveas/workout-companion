@@ -484,6 +484,15 @@ function Row({
   );
 }
 
+/** The word beside each pair, so a row says what moved before it says how. */
+const FIELD: Record<ChangePart['field'], string> = {
+  name: 'Name',
+  sets: 'Sets',
+  reps: 'Reps',
+  weight: 'Weight',
+  rest: 'Rest',
+};
+
 /** One change, read as a before and an after rather than as a sentence. */
 function ChangeLine({ change }: { change: ChangeItem }) {
   if (change.kind === 'reordered') {
@@ -492,22 +501,27 @@ function ChangeLine({ change }: { change: ChangeItem }) {
 
   return (
     <>
-      <p
-        className={`truncate text-row font-medium ${
-          change.kind === 'removed' ? 'text-danger line-through' : ''
-        }`}
-      >
-        {change.kind === 'renamed' ? 'Name' : change.name}
-      </p>
+      {/* A rename is about the program, so its field label stands in for the name. */}
+      {change.kind !== 'renamed' && (
+        <p
+          className={`truncate text-row font-medium ${
+            change.kind === 'removed' ? 'text-danger line-through' : ''
+          }`}
+        >
+          {change.name}
+        </p>
+      )}
       {change.parts ? (
-        <p className="text-body">
-          {change.parts.map((part, i) => (
-            <span key={part.before} className="whitespace-nowrap">
-              {i > 0 && <span className="text-muted">, </span>}
+        change.parts.map((part) => (
+          <p key={part.field} className="flex items-baseline gap-2 text-body">
+            <span className="w-14 shrink-0 text-label uppercase tracking-label text-muted">
+              {FIELD[part.field]}
+            </span>
+            <span>
               <Part part={part} />
             </span>
-          ))}
-        </p>
+          </p>
+        ))
       ) : (
         <p className={`text-body ${change.kind === 'added' ? 'text-good' : 'text-muted'}`}>
           {change.kind === 'added' ? 'added' : 'removed'}

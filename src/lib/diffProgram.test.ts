@@ -122,7 +122,7 @@ describe('diffChanges', () => {
         name: 'Bench Press',
         text: 'Bench Press: 3 sets → 4 sets',
         exerciseId: 'bench',
-        parts: [{ before: '3 sets', after: '4 sets' }],
+        parts: [{ field: 'sets', before: '3 sets', after: '4 sets' }],
       },
     ]);
   });
@@ -133,7 +133,7 @@ describe('diffChanges', () => {
         kind: 'renamed',
         name: 'Upper Body A',
         text: 'Name: "Upper A" → "Upper Body A"',
-        parts: [{ before: '"Upper A"', after: '"Upper Body A"' }],
+        parts: [{ field: 'name', before: '"Upper A"', after: '"Upper Body A"' }],
       },
     ]);
     const swapped = program({ exercises: [...program().exercises].reverse() });

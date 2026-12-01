@@ -17,7 +17,7 @@ export const weightLabel = (kg: number | null, perHand: boolean) => {
   return `${round2(kg)} kg${perHand ? ' per hand' : ''}`;
 };
 const restLabel = (seconds: number) => (seconds === 0 ? 'no rest' : `${seconds}s rest`);
-const joined = (parts: Array<{ before: string; after: string }>) =>
+const joined = (parts: Array<Pick<ChangePart, 'before' | 'after'>>) =>
   parts.map((part) => `${part.before} → ${part.after}`).join(', ');
 
 export type ChangeKind = 'renamed' | 'added' | 'changed' | 'removed' | 'reordered';
@@ -38,6 +38,8 @@ export interface ChangeItem {
 }
 
 export interface ChangePart {
+  /** What moved: the word the card puts over the two halves. */
+  field: 'sets' | 'reps' | 'weight' | 'rest' | 'name';
   before: string;
   after: string;
 }
@@ -45,7 +47,9 @@ export interface ChangePart {
 export function diffChanges(before: Program, after: Program): ChangeItem[] {
   const changes: ChangeItem[] = [];
   if (before.name !== after.name) {
-    const parts = [{ before: `"${before.name}"`, after: `"${after.name}"` }];
+    const parts: ChangePart[] = [
+      { field: 'name', before: `"${before.name}"`, after: `"${after.name}"` },
+    ];
     changes.push({ kind: 'renamed', name: after.name, text: `Name: ${joined(parts)}`, parts });
   }
 
@@ -65,18 +69,27 @@ export function diffChanges(before: Program, after: Program): ChangeItem[] {
     old.delete(exercise.id);
 
     const parts: ChangePart[] = [];
-    if (was.sets !== exercise.sets) parts.push({ before: `${was.sets} sets`, after: `${exercise.sets} sets` });
+    if (was.sets !== exercise.sets) {
+      parts.push({ field: 'sets', before: `${was.sets} sets`, after: `${exercise.sets} sets` });
+    }
     if (was.reps.min !== exercise.reps.min || was.reps.max !== exercise.reps.max) {
       parts.push({
+        field: 'reps',
         before: `${repsLabel(was.reps.min, was.reps.max)} reps`,
         after: `${repsLabel(exercise.reps.min, exercise.reps.max)} reps`,
       });
     }
     const beforeWeight = weightLabel(was.weightKg, was.perHand);
     const afterWeight = weightLabel(exercise.weightKg, exercise.perHand);
-    if (beforeWeight !== afterWeight) parts.push({ before: beforeWeight, after: afterWeight });
+    if (beforeWeight !== afterWeight) {
+      parts.push({ field: 'weight', before: beforeWeight, after: afterWeight });
+    }
     if (was.restSeconds !== exercise.restSeconds) {
-      parts.push({ before: restLabel(was.restSeconds), after: restLabel(exercise.restSeconds) });
+      parts.push({
+        field: 'rest',
+        before: restLabel(was.restSeconds),
+        after: restLabel(exercise.restSeconds),
+      });
     }
     if (parts.length > 0) {
       changes.push({

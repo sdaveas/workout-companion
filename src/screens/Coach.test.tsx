@@ -131,13 +131,40 @@ describe('the proposal card', () => {
     expect(screen.getByText('3×12–15')).toBeTruthy();
   });
 
+  it('names the category of every pair, not only the exercise', () => {
+    const bench = (sets: number, min: number, max: number) => {
+      const parsed = parseProgram(
+        JSON.stringify({
+          schema_version: 1,
+          id: 'upper-a',
+          name: 'Upper A',
+          exercises: [
+            { id: 'bench', name: 'Bench Press', sets, reps: { min, max }, rest_seconds: 150 },
+          ],
+        }),
+      );
+      if (!parsed.ok) throw new Error('fixture is not a program');
+      return parsed.program;
+    };
+
+    const { container } = card(block(bench(4, 8, 12).raw), [bench(3, 6, 10)]);
+    const row = container.querySelector('li') as HTMLElement;
+    expect(row.textContent).toContain('Bench Press');
+    expect(row.textContent).toContain('Sets');
+    expect(row.textContent).toContain('Reps');
+    // Two categories, two lines, each with its own before and after.
+    expect(row.querySelectorAll('s')).toHaveLength(2);
+  });
+
   it('shows only what moved when it updates a saved program', () => {
     const update = card(block(upperA(4, true).raw), [upperA(3, true)]);
     const rows = update.container.querySelectorAll('li');
     expect(rows).toHaveLength(1);
     // Split into the half that goes and the half that replaces it, so they can be
     // struck and coloured; the sentence is still the same one the paste screen reads.
-    expect(rows[0].textContent).toBe('Bench Press3 sets → 4 sets');
+    expect(rows[0].textContent).toBe('Bench PressSets3 sets → 4 sets');
+    // The category, so the row says what moved before it says how.
+    expect(rows[0].textContent).toContain('Sets');
     expect(rows[0].querySelector('s')?.textContent).toBe('3 sets');
     expect(rows[0].querySelector('s')?.className).toContain('text-danger');
     expect(rows[0].querySelector('span.text-good')?.textContent).toBe('4 sets');
