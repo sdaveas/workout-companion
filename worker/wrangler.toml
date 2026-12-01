@@ -14,7 +14,7 @@ routes = [{ pattern = "coach.br3.space", custom_domain = true }]
 # Public values. All four are readable in the deployed Worker, so none of them is a
 # secret — the app's allow-list origin, the model name, where the model lives, and the
 # per-reply token ceiling.
-ALLOWED_ORIGIN = "https://workout.br3.space"
+ALLOWED_ORIGIN = "https://workout.br3.space,http://localhost:5173,http://localhost:5174,http://127.0.0.1:5173"
 
 # OpenCode Go: OpenAI-compatible, billed against the subscriber's allowance, no new key
 # to buy. Swap these two lines for any other OpenAI-compatible provider whenever the
@@ -24,7 +24,7 @@ AI_BASE = "https://opencode.ai/inference/go/openai/v1"
 
 # Not a cost cap on its own: the provider account is prepaid, and the balance is the
 # hard ceiling. This bounds one reply.
-MAX_TOKENS = "1800"
+MAX_TOKENS = "4000"
 
 # SECRET, never written here:  npx wrangler secret put AI_API_KEY
 # CI holds CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID as repo secrets, for the

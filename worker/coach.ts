@@ -33,8 +33,10 @@ interface Turn {
   content: string;
 }
 
-const cors = (env: Env) => ({
-  'access-control-allow-origin': env.ALLOWED_ORIGIN,
+const cors = (env: Env, origin: string | null = null) => ({
+  'access-control-allow-origin': origin && allowedOrigins(env).includes(origin)
+    ? origin
+    : (allowedOrigins(env)[0] ?? ''),
   'access-control-allow-methods': 'POST, OPTIONS',
   'access-control-allow-headers': 'content-type, x-wc-session',
   'access-control-max-age': '86400',
@@ -48,6 +50,12 @@ function refuse(env: Env, status: number, error: string): Response {
     headers: { 'content-type': 'application/json', ...cors(env) },
   });
 }
+
+/** `ALLOWED_ORIGIN` may list several, comma-separated, so `npm run dev` can test too. */
+const allowedOrigins = (env: Env) =>
+  env.ALLOWED_ORIGIN.split(',')
+    .map((value) => value.trim())
+    .filter(Boolean);
 
 /** Keeps `user` and `assistant` turns; anything else — a `system` turn above all — goes. */
 function keepTurns(raw: unknown[]): Turn[] {
@@ -63,16 +71,17 @@ function keepTurns(raw: unknown[]): Turn[] {
 }
 
 export async function handle(request: Request, env: Env): Promise<Response> {
+  const origin = request.headers.get('origin');
+
   if (request.method === 'OPTIONS') {
-    return new Response(null, { status: 204, headers: cors(env) });
+    return new Response(null, { status: 204, headers: cors(env, origin) });
   }
   if (request.method !== 'POST') return refuse(env, 405, 'Use POST.');
 
   // A browser sends Origin on this cross-origin call. A missing one is curl or a
   // same-origin edge: allowed, because CORS is not an auth boundary — the key stays
   // here either way, and the sequencing in the design doc is tested with curl.
-  const origin = request.headers.get('origin');
-  if (origin !== null && origin !== env.ALLOWED_ORIGIN) {
+  if (origin !== null && !allowedOrigins(env).includes(origin)) {
     return refuse(env, 403, 'Not allowed from this origin.');
   }
 
@@ -134,7 +143,7 @@ export async function handle(request: Request, env: Env): Promise<Response> {
     headers: {
       'content-type': upstream.headers.get('content-type') ?? 'text/event-stream',
       'cache-control': 'no-store',
-      ...cors(env),
+      ...cors(env, origin),
     },
   });
 }
