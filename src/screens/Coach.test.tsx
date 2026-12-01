@@ -348,6 +348,17 @@ describe('the choices under a reply', () => {
     expect(screen.getByRole('button', { name: /Answer buttons off/ })).toBeTruthy();
   });
 
+  it('follows the newest line as the reply arrives', async () => {
+    // jsdom has no scrollIntoView at all, which is why the screen calls it optionally.
+    const scroll = vi.fn();
+    Element.prototype.scrollIntoView = scroll;
+
+    await ask('Two days a week is plenty to start.');
+
+    await waitFor(() => expect(scroll).toHaveBeenCalled());
+    Reflect.deleteProperty(Element.prototype, 'scrollIntoView');
+  });
+
   it('offers no buttons when the reply has no options block', async () => {
     await ask('Two days a week is plenty to start.');
 

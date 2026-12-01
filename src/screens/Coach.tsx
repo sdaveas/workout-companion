@@ -106,6 +106,7 @@ export function Coach({ programId }: { programId?: string }) {
   const seeded = useRef(false);
   const [historyReady, setHistoryReady] = useState(false);
   const composer = useRef<HTMLTextAreaElement>(null);
+  const end = useRef<HTMLDivElement>(null);
 
   const program = programId ? (programs.find((p) => p.id === programId) ?? null) : null;
 
@@ -135,6 +136,24 @@ export function Coach({ programId }: { programId?: string }) {
       }),
     );
   }, [programId, programs, programsLoaded, historyReady]);
+
+  // The conversation follows the newest line, unless the user has scrolled up to read
+  // something — then it stays put until they come back down. `atBottom` is tracked on
+  // scroll because by the time the effect runs the DOM has already grown, which makes
+  // "are we near the bottom now?" always answer yes.
+  const atBottom = useRef(true);
+  useEffect(() => {
+    const onScroll = () => {
+      const bottom = window.scrollY + window.innerHeight;
+      atBottom.current = bottom >= document.documentElement.scrollHeight - 160;
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+
+  useEffect(() => {
+    if (atBottom.current) end.current?.scrollIntoView?.({ block: 'end' });
+  }, [messages, streaming, proposal, error]);
 
   // Leaving the screen cancels the stream: a reply nobody is reading is a bill, and
   // the component is gone by the time it would land.
@@ -358,6 +377,8 @@ export function Coach({ programId }: { programId?: string }) {
           one.
         </p>
       )}
+
+      <div ref={end} aria-hidden />
 
       {/* Pinned while the chat scrolls, like Start on a program. */}
       <div className="sticky bottom-0 -mx-5 mt-2 bg-ink px-5 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3">
