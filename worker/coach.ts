@@ -18,6 +18,13 @@ export type Env = {
   ALLOWED_ORIGIN: string;
   /** Default 1800. */
   MAX_TOKENS?: string;
+  /**
+   * Cloudflare's rate limiter, bound in `wrangler.toml`. Optional only so a test can
+   * run without one; in production wrangler always provides it.
+   */
+  RATE?: {
+    limit(options: { key: string }): Promise<{ success: boolean }>;
+  };
 };
 
 /** A cost ceiling, not a security boundary. */
@@ -83,6 +90,14 @@ export async function handle(request: Request, env: Env): Promise<Response> {
   // here either way, and the sequencing in the design doc is tested with curl.
   if (origin !== null && !allowedOrigins(env).includes(origin)) {
     return refuse(env, 403, 'Not allowed from this origin.');
+  }
+
+  // Before anything is parsed or spent: one allowance per address, per minute. A chat
+  // turn is one request, so this is far above normal use and far below a script.
+  const address = request.headers.get('cf-connecting-ip') ?? origin ?? 'unknown';
+  const allowed = await env.RATE?.limit({ key: address });
+  if (allowed && !allowed.success) {
+    return refuse(env, 429, 'That is a lot of messages. Give it a minute.');
   }
 
   const declared = Number(request.headers.get('content-length') ?? '0');

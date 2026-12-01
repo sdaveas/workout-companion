@@ -26,6 +26,13 @@ AI_BASE = "https://opencode.ai/inference/go/openai/v1"
 # hard ceiling. This bounds one reply.
 MAX_TOKENS = "4000"
 
+# Per-address, per-minute, enforced at the edge. A chat turn is one request, so ten
+# is roomy for a person and useless for a loop. `namespace_id` is only a bucket name.
+[[ratelimits]]
+name = "RATE"
+namespace_id = "1001"
+simple = { limit = 10, period = 60 }
+
 # SECRET, never written here:  npx wrangler secret put AI_API_KEY
 # CI holds CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID as repo secrets, for the
 # deploy only.

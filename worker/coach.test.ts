@@ -149,3 +149,28 @@ describe('the coach endpoint', () => {
     expect((await handle(post({ messages: [] }), env)).status).toBe(400);
   });
 });
+
+describe('the rate limit', () => {
+  const body = { messages: [{ role: 'user', content: 'hi' }] };
+
+  it('refuses before anything is parsed or spent', async () => {
+    const calls = stubProvider();
+    const RATE = { limit: vi.fn().mockResolvedValue({ success: false }) };
+
+    const res = await handle(post(body), { ...env, RATE });
+
+    expect(res.status).toBe(429);
+    // The point of the limit is that a refused request costs nothing upstream.
+    expect(calls).toHaveLength(0);
+  });
+
+  it('counts the address the request came from', async () => {
+    stubProvider();
+    const RATE = { limit: vi.fn().mockResolvedValue({ success: true }) };
+
+    const res = await handle(post(body, { 'cf-connecting-ip': '1.2.3.4' }), { ...env, RATE });
+
+    expect(res.status).toBe(200);
+    expect(RATE.limit).toHaveBeenCalledWith({ key: '1.2.3.4' });
+  });
+});

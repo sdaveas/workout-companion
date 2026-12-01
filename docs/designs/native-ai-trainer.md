@@ -116,7 +116,9 @@ it proposes programs; a human clicks.
 - The provider is **OpenCode Go**, already paid for. Its 5-hour, weekly and monthly
   allowances are the ceiling, provided **Extra Usage stays off** in the console — with it on,
   overage silently draws from the credit balance and the cap disappears.
-- One Cloudflare **rate-limiting rule** (free plan includes one) on `/chat`, per IP.
+- The Workers **rate-limiting binding** (`[[ratelimits]]` in `wrangler.toml`): 10 requests
+  per 60 s per address, checked before the body is parsed. It is approximate and counted
+  per Cloudflare location, which is fine for stopping a loop and useless as a firewall.
 - `MAX_TOKENS` per request, and a 32 KB body cap, both enforced in the Worker.
 
 No counter table, no quota service. Add D1 (free: 100k writes/day) only if usage ever reaches a
