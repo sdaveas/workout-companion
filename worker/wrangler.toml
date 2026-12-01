@@ -1,0 +1,31 @@
+# The coach endpoint. One stateless POST /chat; it holds no data and writes no logs.
+# Deploy: cd worker && npx wrangler deploy      (design: docs/designs/native-ai-trainer.md)
+name = "wc-coach"
+main = "coach.ts"
+compatibility_date = "2026-12-01"
+
+# Hostname: the app reads the endpoint from VITE_COACH_ENDPOINT at build time, defaulting
+# to https://coach.br3.space/chat. `custom_domain` makes wrangler create the DNS record
+# and certificate, so there is no dashboard step and no workers.dev subdomain.
+routes = [{ pattern = "coach.br3.space", custom_domain = true }]
+
+[vars]
+
+# Public values. All four are readable in the deployed Worker, so none of them is a
+# secret — the app's allow-list origin, the model name, where the model lives, and the
+# per-reply token ceiling.
+ALLOWED_ORIGIN = "https://workout.br3.space"
+
+# OpenCode Go: OpenAI-compatible, billed against the subscriber's allowance, no new key
+# to buy. Swap these two lines for any other OpenAI-compatible provider whenever the
+# subscription stops being the right home for it.
+AI_MODEL = "deepseek-v4.1-flash"
+AI_BASE = "https://opencode.ai/inference/go/openai/v1"
+
+# Not a cost cap on its own: the provider account is prepaid, and the balance is the
+# hard ceiling. This bounds one reply.
+MAX_TOKENS = "1800"
+
+# SECRET, never written here:  npx wrangler secret put AI_API_KEY
+# CI holds CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID as repo secrets, for the
+# deploy only.

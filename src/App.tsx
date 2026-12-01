@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { useHashRoute } from './hooks/useHashRoute';
 import { ActiveWorkout } from './screens/ActiveWorkout';
 import { AddShared } from './screens/AddShared';
+import { Coach } from './screens/Coach';
 import { Credits } from './screens/Credits';
 import { History } from './screens/History';
 import { Home } from './screens/Home';
@@ -19,6 +20,7 @@ const KNOWN = new Set([
   'add',
   'paste',
   'p',
+  'coach',
   'program',
   'session',
   'summary',
@@ -45,6 +47,7 @@ export function App() {
       {route.name === 'add' && <AddShared payload={route.param ?? ''} />}
       {route.name === 'paste' && <PasteProgram from={route.param ?? undefined} />}
       {route.name === 'p' && <PasteProgram initial={decodeLinkPayload(route.param ?? '')} />}
+      {route.name === 'coach' && <Coach programId={route.param ?? undefined} />}
       {route.name === 'program' && (
         <ProgramDetail id={route.param ?? ''} startEditing={route.rest[0] === 'edit'} />
       )}

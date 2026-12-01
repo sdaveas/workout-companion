@@ -8,7 +8,9 @@ is `docs/designs/workout-companion.md`.
 guides the user through exercises, sets, rest and transitions. Not a social network,
 not a general fitness tracker, not an AI chatbot.
 
-**Platform:** web, mobile-first PWA, primary device iPhone. Client-side only, no backend.
+**Platform:** web, mobile-first PWA, primary device iPhone. Client-side, plus one
+stateless model proxy — the coach endpoint: no accounts, no database, no stored
+messages.
 
 ## 1. Core principles
 

@@ -15,6 +15,7 @@ export function CoachChat({
   description,
   openLabel,
   onOpened,
+  inApp,
   children,
 }: {
   /** Built at tap time: it must reflect the data on screen right now. */
@@ -23,6 +24,11 @@ export function CoachChat({
   openLabel: string;
   /** After the chat opened and the clipboard took it (e.g. move to the paste step). */
   onOpened?: () => void;
+  /**
+   * The chat inside the app, for anyone who does not want the paste loop. The ChatGPT
+   * path below stays: it is the offline path, and it is the one with no cost to us.
+   */
+  inApp?: { to: string; label: string };
   children?: ReactNode;
 }) {
   const [copied, setCopied] = useState<'yes' | 'no' | null>(null);
@@ -57,6 +63,14 @@ export function CoachChat({
     <section className="mt-4 rounded-xl border border-line bg-surface p-4">
       <h2 className="text-body font-semibold">Discuss it with a coach</h2>
       <p className="mt-1 text-body text-muted">{description}</p>
+      {inApp && (
+        <a
+          href={inApp.to}
+          className="mt-3 flex h-12 w-full items-center justify-center rounded-xl bg-accent text-body font-semibold text-ink"
+        >
+          {inApp.label}
+        </a>
+      )}
       <button
         type="button"
         onClick={() => void open()}

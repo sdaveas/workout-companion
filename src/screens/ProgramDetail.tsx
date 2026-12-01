@@ -474,6 +474,7 @@ function ProgramView({ program, startEditing }: { program: Program; startEditing
             </>
           }
           openLabel="Open ChatGPT with this program"
+          inApp={{ to: `#/coach/${program.id}`, label: 'Ask the coach' }}
           // The way back is a paste, so the app waits on the paste step.
           onOpened={() => navigate(`#/paste/${program.id}`)}
         >

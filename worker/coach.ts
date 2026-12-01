@@ -1,0 +1,142 @@
+import { SYSTEM_PROMPT } from './prompt';
+
+/**
+ * The coach endpoint: one stateless `POST /chat`.
+ *
+ * It holds no data. No storage, no session, no logs of what was said — the messages go
+ * out to the provider and the reply comes back, untouched and streamed. The only secret
+ * here is the model key, which is why the app has no key of its own.
+ *
+ * See `docs/designs/native-ai-trainer.md`.
+ */
+export type Env = {
+  /** Secret, never leaves the Worker. */
+  AI_API_KEY: string;
+  AI_MODEL: string;
+  /** Default https://api.deepseek.com */
+  AI_BASE?: string;
+  ALLOWED_ORIGIN: string;
+  /** Default 1800. */
+  MAX_TOKENS?: string;
+};
+
+/** A cost ceiling, not a security boundary. */
+const MAX_BODY_BYTES = 32 * 1024;
+const MAX_MESSAGES = 40;
+const DEFAULT_BASE = 'https://api.deepseek.com';
+const DEFAULT_MAX_TOKENS = 1800;
+/** Identify the client, not the HTTP library. */
+const CLIENT_USER_AGENT = 'wc-coach/0.1';
+
+interface Turn {
+  role: 'user' | 'assistant';
+  content: string;
+}
+
+const cors = (env: Env) => ({
+  'access-control-allow-origin': env.ALLOWED_ORIGIN,
+  'access-control-allow-methods': 'POST, OPTIONS',
+  'access-control-allow-headers': 'content-type, x-wc-session',
+  'access-control-max-age': '86400',
+  vary: 'origin',
+});
+
+/** Refusals say what is wrong with the request and nothing about its content. */
+function refuse(env: Env, status: number, error: string): Response {
+  return new Response(JSON.stringify({ error }), {
+    status,
+    headers: { 'content-type': 'application/json', ...cors(env) },
+  });
+}
+
+/** Keeps `user` and `assistant` turns; anything else — a `system` turn above all — goes. */
+function keepTurns(raw: unknown[]): Turn[] {
+  const turns: Turn[] = [];
+  for (const item of raw) {
+    if (typeof item !== 'object' || item === null) continue;
+    const { role, content } = item as { role?: unknown; content?: unknown };
+    if ((role === 'user' || role === 'assistant') && typeof content === 'string') {
+      turns.push({ role, content });
+    }
+  }
+  return turns;
+}
+
+export async function handle(request: Request, env: Env): Promise<Response> {
+  if (request.method === 'OPTIONS') {
+    return new Response(null, { status: 204, headers: cors(env) });
+  }
+  if (request.method !== 'POST') return refuse(env, 405, 'Use POST.');
+
+  // A browser sends Origin on this cross-origin call. A missing one is curl or a
+  // same-origin edge: allowed, because CORS is not an auth boundary — the key stays
+  // here either way, and the sequencing in the design doc is tested with curl.
+  const origin = request.headers.get('origin');
+  if (origin !== null && origin !== env.ALLOWED_ORIGIN) {
+    return refuse(env, 403, 'Not allowed from this origin.');
+  }
+
+  const declared = Number(request.headers.get('content-length') ?? '0');
+  if (declared > MAX_BODY_BYTES) return refuse(env, 413, 'That conversation is too large.');
+
+  const body = await request.text();
+  if (new TextEncoder().encode(body).length > MAX_BODY_BYTES) {
+    return refuse(env, 413, 'That conversation is too large.');
+  }
+
+  let payload: { messages?: unknown };
+  try {
+    payload = JSON.parse(body) as { messages?: unknown };
+  } catch {
+    return refuse(env, 400, 'Expected a JSON body.');
+  }
+
+  const raw = Array.isArray(payload?.messages) ? payload.messages : null;
+  if (!raw) return refuse(env, 400, 'Expected a messages array.');
+  if (raw.length > MAX_MESSAGES) return refuse(env, 413, `At most ${MAX_MESSAGES} messages.`);
+
+  const turns = keepTurns(raw);
+  if (turns.length === 0) return refuse(env, 400, 'Expected at least one message.');
+
+  const base = (env.AI_BASE ?? DEFAULT_BASE).replace(/\/+$/, '');
+  const maxTokens = Number(env.MAX_TOKENS ?? DEFAULT_MAX_TOKENS) || DEFAULT_MAX_TOKENS;
+
+  // OpenCode Go asks third-party clients to say who they are and to keep one session id
+  // per conversation, so it can route and cache. Harmless to providers that ignore them.
+  const session = request.headers.get('x-wc-session') ?? crypto.randomUUID();
+
+  let upstream: Response;
+  try {
+    upstream = await fetch(`${base}/chat/completions`, {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        authorization: `Bearer ${env.AI_API_KEY}`,
+        'user-agent': CLIENT_USER_AGENT,
+        'x-opencode-session': session,
+      },
+      body: JSON.stringify({
+        model: env.AI_MODEL,
+        // Ours first, and only ours: the client's turns cannot outrank it.
+        messages: [{ role: 'system', content: SYSTEM_PROMPT }, ...turns],
+        stream: true,
+        max_tokens: maxTokens,
+      }),
+    });
+  } catch {
+    return refuse(env, 502, 'The coach could not be reached.');
+  }
+
+  // The body is the provider's, untouched: the browser reads the same SSE it would
+  // have read directly. Only the CORS headers are added.
+  return new Response(upstream.body, {
+    status: upstream.status,
+    headers: {
+      'content-type': upstream.headers.get('content-type') ?? 'text/event-stream',
+      'cache-control': 'no-store',
+      ...cors(env),
+    },
+  });
+}
+
+export default { fetch: handle };

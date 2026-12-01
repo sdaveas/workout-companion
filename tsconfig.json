@@ -12,5 +12,5 @@
     "verbatimModuleSyntax": true,
     "types": ["vite/client"]
   },
-  "include": ["src", "mcp", "vite.config.ts"]
+  "include": ["src", "mcp", "worker", "vite.config.ts"]
 }
