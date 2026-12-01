@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { ScreenHeader } from '../components/ui/ScreenHeader';
 import { coachChat, type ChatTurn } from '../lib/ai/client';
+import { withoutProgramBlock } from '../lib/ai/prose';
 import { BRIEF_MAX_SESSIONS, coachBrief } from '../lib/coachBrief';
 import { extractJsonBlocks } from '../lib/chatPrompt';
 import { diffPrograms } from '../lib/diffProgram';
@@ -328,6 +329,8 @@ function Bubble({
   caret?: boolean;
 }) {
   const mine = role === 'user';
+  const shown = mine ? text : withoutProgramBlock(text);
+  if (!mine && !shown) return null;
   return (
     <div className={`flex ${mine ? 'justify-end' : 'justify-start'}`}>
       <p
@@ -335,7 +338,7 @@ function Bubble({
           mine ? 'bg-accent text-ink' : 'border border-line bg-surface'
         }`}
       >
-        {text}
+        {shown}
         {caret && <span aria-hidden>▍</span>}
       </p>
     </div>
