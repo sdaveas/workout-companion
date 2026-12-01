@@ -2,7 +2,7 @@
 import 'fake-indexeddb/auto';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { readProposal } from './Coach';
+import { ProposalCard, readProposal } from './Coach';
 import { Coach } from './Coach';
 import { parseProgram } from '../schemas/program';
 import { usePrograms } from '../store/programsStore';
@@ -54,7 +54,7 @@ describe('readProposal', () => {
     const reply = block(program('upper-a', 'Upper A', 4).raw);
     const proposal = readProposal(reply, [saved]);
     expect(proposal?.replaces?.id).toBe('upper-a');
-    expect(proposal?.changes).toEqual(['Bench Press: 3 sets → 4 sets']);
+    expect(proposal?.changes?.map((c) => c.text)).toEqual(['Bench Press: 3 sets → 4 sets']);
   });
 
   it('counts the programs it is not showing', () => {
@@ -62,6 +62,87 @@ describe('readProposal', () => {
     const proposal = readProposal(reply, []);
     expect(proposal?.program.id).toBe('day-a');
     expect(proposal?.extra).toBe(1);
+  });
+});
+
+/** Upper A, and optionally a leg curl the app has no drawing for. */
+function upperA(sets: number, legCurl: boolean): Program {
+  const parsed = parseProgram(
+    JSON.stringify({
+      schema_version: 1,
+      id: 'upper-a',
+      name: 'Upper A',
+      schedule: { days: ['monday'] },
+      exercises: [
+        {
+          id: 'bench-press',
+          name: 'Bench Press',
+          sets,
+          reps: { min: 6, max: 10 },
+          weight: { value: 60, unit: 'kg' },
+          rest_seconds: 150,
+        },
+        ...(legCurl
+          ? [
+              {
+                id: 'leg-curl',
+                name: 'Leg Curl',
+                sets: 3,
+                reps: { min: 12, max: 15 },
+                rest_seconds: 60,
+              },
+            ]
+          : []),
+      ],
+    }),
+  );
+  if (!parsed.ok) throw new Error('fixture is not a program');
+  return parsed.program;
+}
+
+describe('the proposal card', () => {
+  function card(reply: string, saved: Program[] = []) {
+    const proposal = readProposal(reply, saved);
+    if (!proposal) throw new Error('fixture is not a proposal');
+    return render(
+      <ProposalCard
+        proposal={proposal}
+        saving={false}
+        onApply={() => {}}
+        onDiscard={() => {}}
+        onChange={() => {}}
+      />,
+    );
+  }
+
+  it('gives every exercise of a new program the drawing and the numbers', () => {
+    const { container } = card(block(upperA(3, true).raw));
+    const rows = container.querySelectorAll('li');
+    expect(rows).toHaveLength(2);
+    // A drawing for the lift the app knows, a neutral bar for the one it does not.
+    // Both are aria-hidden, so the row still reads as text without them.
+    expect(rows[0].querySelector('[aria-hidden]')).toBeTruthy();
+    expect(rows[0].querySelector('path')).toBeNull();
+    expect(rows[1].querySelector('[aria-hidden]')).toBeTruthy();
+    expect(rows[1].querySelector('path')).toBeTruthy();
+    expect(screen.getByText('Bench Press')).toBeTruthy();
+    expect(screen.getByText('3×6–10 · 60 kg')).toBeTruthy();
+    expect(screen.getByText('3×12–15')).toBeTruthy();
+  });
+
+  it('shows only what moved when it updates a saved program', () => {
+    const update = card(block(upperA(4, true).raw), [upperA(3, true)]);
+    const rows = update.container.querySelectorAll('li');
+    expect(rows).toHaveLength(1);
+    expect(rows[0].textContent).toContain('Bench Press: 3 sets → 4 sets');
+    expect(rows[0].querySelector('[aria-hidden]')).toBeTruthy();
+    cleanup();
+
+    // A removed lift keeps its drawing, so the row reads next to the lift it names.
+    const removal = card(block(upperA(3, false).raw), [upperA(3, true)]);
+    const [row] = Array.from(removal.container.querySelectorAll('li'));
+    expect(row.textContent).toContain('Leg Curl: removed');
+    expect(row.querySelector('[aria-hidden]')).toBeTruthy();
   });
 });
 

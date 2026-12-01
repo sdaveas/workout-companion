@@ -1,10 +1,11 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ScreenHeader } from '../components/ui/ScreenHeader';
+import { Thumb } from '../components/exercise/Thumb';
 import { coachChat, type ChatTurn } from '../lib/ai/client';
 import { withoutProgramBlock } from '../lib/ai/prose';
 import { coachContext } from '../lib/coachContext';
 import { extractJsonBlocks } from '../lib/chatPrompt';
-import { diffPrograms } from '../lib/diffProgram';
+import { diffChanges, repsLabel, weightLabel, type ChangeItem } from '../lib/diffProgram';
 import { formatDays } from '../lib/format';
 import { uniqueId, uniqueName, withIdentity } from '../lib/identity';
 import { withDays } from '../lib/schedule';
@@ -31,7 +32,7 @@ import type { Program } from '../engine/types';
 interface Proposal {
   program: Program;
   /** What would change, when the reply updates a saved program; null for a new one. */
-  changes: string[] | null;
+  changes: ChangeItem[] | null;
   /** The saved program this replaces, when the reply kept its id. */
   replaces: Program | null;
   /** More programs in the same reply, which this card does not show. */
@@ -50,7 +51,7 @@ export function readProposal(text: string, saved: Program[]): Proposal | null {
   const replaces = saved.find((p) => p.id === program.id) ?? null;
   return {
     program,
-    changes: replaces ? diffPrograms(replaces, program) : null,
+    changes: replaces ? diffChanges(replaces, program) : null,
     replaces,
     extra: parsed.length - 1,
   };
@@ -356,8 +357,32 @@ function Bubble({
   );
 }
 
+/**
+ * One line of either list on the card: the drawing, then what it says. Both the new
+ * program and the diff use it, so the two branches stay the same card. The thumb is
+ * decoration — every row still reads as text without it.
+ */
+function Row({
+  name,
+  thumb = false,
+  muted = false,
+  children,
+}: {
+  name: string;
+  thumb?: boolean;
+  muted?: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <li className={`flex items-center gap-3 ${muted ? 'text-muted' : ''}`}>
+      {thumb && <Thumb name={name} />}
+      <div className="min-w-0 flex-1">{children}</div>
+    </li>
+  );
+}
+
 /** What the reply would change, with the three answers a lifter needs. */
-function ProposalCard({
+export function ProposalCard({
   proposal,
   saving,
   onApply,
@@ -385,14 +410,15 @@ function ProposalCard({
       </p>
 
       {changes === null ? (
-        <ul className="mt-3 space-y-1">
+        <ul className="mt-3 space-y-3">
           {program.exercises.map((e) => (
-            <li key={e.id} className="flex justify-between text-body">
-              <span className="truncate">{e.name}</span>
-              <span className="ml-2 shrink-0 text-muted">
-                {e.sets}×{e.reps.min === e.reps.max ? e.reps.min : `${e.reps.min}–${e.reps.max}`}
-              </span>
-            </li>
+            <Row key={e.id} name={e.name} thumb>
+              <p className="truncate text-row font-medium">{e.name}</p>
+              <p className="text-body text-muted">
+                {e.sets}×{repsLabel(e.reps.min, e.reps.max)}
+                {e.weightKg != null && ` · ${weightLabel(e.weightKg, e.perHand)}`}
+              </p>
+            </Row>
           ))}
         </ul>
       ) : (
@@ -403,9 +429,17 @@ function ProposalCard({
               Nothing. This is the program as it is saved here.
             </p>
           ) : (
-            <ul className="mt-1 space-y-1 text-body">
-              {changes.map((line) => (
-                <li key={line}>{line}</li>
+            <ul className="mt-2 space-y-2 text-body">
+              {changes.map((change, i) => (
+                <Row
+                  key={`${change.kind}:${change.name}:${i}`}
+                  name={change.name}
+                  // `reordered`/`renamed` name nothing you could draw.
+                  thumb={change.exerciseId !== undefined}
+                  muted={change.kind === 'renamed' || change.kind === 'reordered'}
+                >
+                  {change.text}
+                </Row>
               ))}
             </ul>
           )}

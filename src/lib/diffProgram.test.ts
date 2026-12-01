@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Program } from '../engine/types';
-import { diffPrograms } from './diffProgram';
+import { diffChanges, diffPrograms } from './diffProgram';
 
 function program(over: Partial<Program> = {}): Program {
   return {
@@ -99,5 +99,51 @@ describe('diffPrograms', () => {
   it('reports a reorder once, not per exercise', () => {
     const swapped = program({ exercises: [...program().exercises].reverse() });
     expect(diffPrograms(program(), swapped)).toEqual(['Order of the exercises changed']);
+  });
+});
+
+describe('diffChanges', () => {
+  it('carries the kind, the name and the id the art hangs on', () => {
+    const shorter = program({ exercises: [program().exercises[1]] });
+    expect(diffChanges(program(), shorter)).toEqual([
+      { kind: 'removed', name: 'Bench Press', text: 'Bench Press: removed', exerciseId: 'bench' },
+    ]);
+
+    const longer = program({
+      exercises: [...program().exercises, { ...program().exercises[0], id: 'row', name: 'Row' }],
+    });
+    expect(diffChanges(program(), longer)).toEqual([
+      { kind: 'added', name: 'Row', text: 'Row: added', exerciseId: 'row' },
+    ]);
+
+    expect(diffChanges(program(), withBench({ sets: 4 }))).toEqual([
+      {
+        kind: 'changed',
+        name: 'Bench Press',
+        text: 'Bench Press: 3 sets → 4 sets',
+        exerciseId: 'bench',
+      },
+    ]);
+  });
+
+  it('has no drawing to hang on a rename or a reorder', () => {
+    expect(diffChanges(program(), { ...program(), name: 'Upper Body A' })).toEqual([
+      { kind: 'renamed', name: 'Upper Body A', text: 'Name: "Upper A" → "Upper Body A"' },
+    ]);
+    const swapped = program({ exercises: [...program().exercises].reverse() });
+    expect(diffChanges(program(), swapped)).toEqual([
+      { kind: 'reordered', name: 'Upper A', text: 'Order of the exercises changed' },
+    ]);
+  });
+
+  it('is the text diffPrograms already prints, in the same order', () => {
+    const after = program({
+      name: 'Upper Body A',
+      exercises: [
+        { ...program().exercises[1], sets: 4 },
+        { ...program().exercises[0], id: 'row', name: 'Row' },
+      ],
+    });
+    expect(diffChanges(program(), after).map((i) => i.text)).toEqual(diffPrograms(program(), after));
   });
 });
