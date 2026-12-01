@@ -1,7 +1,7 @@
 import type { Program } from '../engine/types';
 import type { SessionRow } from '../storage/db';
-import { formatDays } from './format';
-import { WANT_NEW, WANT_REVIEW, briefHead, dateOf, sessionLines } from './coachBrief';
+import { formatDate, formatDays } from './format';
+import { WANT_NEW, WANT_REVIEW, dateOf, sessionLines } from './coachBrief';
 
 /**
  * The brief the in-app coach always starts with: every saved program and the recent
@@ -83,7 +83,10 @@ function render({
   focus: string | null;
   detail: Detail;
 }): string {
-  const blocks = [briefHead(now)];
+  // Deliberately no URL here, unlike `briefHead`: the in-app coach cannot open one and
+  // reads its protocol from its own system prompt. A "follow the link" line made it
+  // answer "I can't open links" instead of coaching.
+  const blocks = [`Today is ${formatDate(now)}.`];
   // A deep link names the program the user came from. It is a hint, not a filter:
   // every program is still here, so the coach can see a change in its context.
   if (focus) blocks.push(`## Focus\n${focus}`);
