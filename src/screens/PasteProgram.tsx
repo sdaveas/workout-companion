@@ -221,6 +221,12 @@ export function PasteProgram({ initial, from }: { initial?: string; from?: strin
             training day, each followed by that day's program. Copy the whole answer and paste it
             below.
           </p>
+          <p className="mt-2 text-body text-muted">
+            The coach is in the app too, and needs no pasting.{' '}
+            <a href="#/coach" className="text-accent underline">
+              Talk to the coach here
+            </a>
+          </p>
           <a
             href={url}
             target="_blank"

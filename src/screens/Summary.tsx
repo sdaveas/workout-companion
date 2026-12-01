@@ -334,8 +334,14 @@ export function Summary() {
 
       <CoachChat
         brief={sessionBrief}
-        description="Sends this workout and its program to your coach — the sets, the weights, how hard it felt, what you wrote."
+        description="Hands this workout and its program to your coach — the sets, the weights, how hard it felt, what you wrote."
         openLabel="Open ChatGPT with this workout"
+        // The saved program when it still exists, so the coach edits the one the user
+        // has; a deleted program leaves a history-only chat.
+        inApp={{
+          to: storedProgram ? `#/coach/${storedProgram.id}` : '#/coach',
+          label: 'Ask the coach about this session',
+        }}
       />
 
       {/* Pinned: the exit used to sit 850 px down the page on a 390-wide phone. */}

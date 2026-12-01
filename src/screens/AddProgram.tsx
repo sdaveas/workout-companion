@@ -52,20 +52,36 @@ export function AddProgram() {
 
   return (
     <div className="mt-6 space-y-3">
-      {/* U14: four identical outlined doors made the recommended path invisible. The
-          interview is the one this app is built around, so it is the screen's single
-          accent fill and the other three stay outlined beneath it. */}
+      {/* U14: identical outlined doors made the recommended path invisible. Two doors now
+          lead with the interview — the coach in the app runs it here, with no brief to
+          copy and no reply to paste, so this one is the screen's single accent fill.
+          ChatGPT is the second door, outlined like the rest. */}
       <a
-        href="#/paste"
+        href="#/coach"
         className="flex min-h-14 items-center justify-between gap-3 rounded-xl bg-accent px-4 py-3 text-ink"
       >
         <span>
-          <span className="block text-row font-medium">Talk to ChatGPT</span>
+          <span className="block text-row font-medium">Talk to the coach</span>
           <span className="block text-body text-ink/70">
-            It interviews you, then writes a program for each training day.
+            It interviews you here, then writes a program for each day.
           </span>
         </span>
         <span aria-hidden className="text-ink/70">
+          →
+        </span>
+      </a>
+
+      <a
+        href="#/paste"
+        className="flex min-h-14 items-center justify-between gap-3 rounded-xl border border-line bg-surface px-4 py-3"
+      >
+        <span>
+          <span className="block text-row font-medium">Talk to ChatGPT</span>
+          <span className="block text-body text-muted">
+            It interviews you, then writes a program for each training day.
+          </span>
+        </span>
+        <span aria-hidden className="text-muted">
           →
         </span>
       </a>
