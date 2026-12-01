@@ -74,7 +74,7 @@ describe('coachChat', () => {
   });
 
   it('turns a refusal into a sentence with the status and the body', async () => {
-    stub(new Response('{"error":"quota exceeded"}', { status: 429 }));
+    stub(new Response('{"error":"rate limited"}', { status: 429 }));
 
     const thrown = await coachChat([{ role: 'user', content: 'hi' }], () => {}).then(
       () => null,
@@ -83,7 +83,21 @@ describe('coachChat', () => {
 
     expect(thrown).toBeInstanceOf(Error);
     expect(thrown?.message).toContain('429');
-    expect(thrown?.message).toContain('quota exceeded');
+    expect(thrown?.message).toContain('rate limited');
     expect(thrown?.message).toContain('wait a minute');
+  });
+
+  it('does not call a spent allowance too many messages', async () => {
+    // A budget or the plan's monthly meter also answers 429, and waiting a minute
+    // does nothing for either. The body is the only thing that tells them apart.
+    stub(new Response('{"error":"Policy budget exceeded"}', { status: 429 }));
+
+    const thrown = await coachChat([{ role: 'user', content: 'hi' }], () => {}).then(
+      () => null,
+      (err: unknown) => err as Error,
+    );
+
+    expect(thrown?.message).toContain('used up its allowance');
+    expect(thrown?.message).not.toContain('wait a minute');
   });
 });

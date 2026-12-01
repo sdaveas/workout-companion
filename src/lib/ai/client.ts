@@ -25,11 +25,17 @@ const SESSION = crypto.randomUUID();
 /** 401 and 429 used to be a silent empty bubble; now they are a sentence. */
 function failure(status: number, body: string): string {
   const snippet = body.replace(/\s+/g, ' ').trim().slice(0, 160);
+  // A 429 means two very different things: our own rate limit, which a minute fixes,
+  // and a spent allowance (a budget, or the plan's monthly meter), which a minute does
+  // not. The app would otherwise tell the user to wait for a month.
+  const spent = status === 429 && /budget|quota|allowance|usage limit/i.test(snippet);
   const what =
     status === 401 || status === 403
       ? 'The coach is not open to this app'
-      : status === 429
-        ? 'Too many messages — wait a minute'
+      : spent
+        ? 'The coach has used up its allowance for now'
+        : status === 429
+          ? 'Too many messages — wait a minute'
         : status >= 500
           ? 'The coach is having trouble'
           : 'The coach refused that message';
