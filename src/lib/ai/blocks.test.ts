@@ -1,0 +1,69 @@
+import { describe, expect, it } from 'vitest';
+import { parseOptions, splitBlocks, withoutBlocks } from './blocks';
+
+describe('withoutBlocks', () => {
+  it('leaves a reply with no blocks alone', () => {
+    expect(withoutBlocks('How many days a week?\n1. Two')).toBe('How many days a week?\n1. Two');
+  });
+
+  it('cuts a fenced block and keeps the prose on both sides', () => {
+    const text = 'That is six exercises.\n```json\n{"id":"core"}\n```\nThe app shows the diff now.';
+    expect(withoutBlocks(text)).toBe('That is six exercises.\n\nThe app shows the diff now.');
+  });
+
+  it('hides an unterminated block, which is a reply still streaming', () => {
+    expect(withoutBlocks('Core day, six exercises.\n{"id":"core","exercises"')).toBe(
+      'Core day, six exercises.\n{"id":"core","exercises"',
+    );
+    expect(withoutBlocks('Core day.\n```json\n{"id":"core"')).toBe('Core day.');
+  });
+
+  it('handles the fence opening and closing on the prose line', () => {
+    expect(withoutBlocks('Core day: ```json {"id":"core"} ``` Apply it.')).toBe('Core day: Apply it.');
+  });
+
+  it('returns nothing for a reply that is only a program', () => {
+    expect(withoutBlocks('```json\n{"id":"core"}\n```')).toBe('');
+  });
+});
+
+describe('splitBlocks', () => {
+  it('keeps every block, language tag stripped', () => {
+    const text = 'Two things.\n```options\n["Yes"]\n```\nand\n```json\n{"id":"x"}\n```\nDone.';
+    expect(splitBlocks(text)).toEqual({ prose: 'Two things.\n\nand\n\nDone.', blocks: ['["Yes"]', '{"id":"x"}'] });
+  });
+
+  it('strips an inline language tag too', () => {
+    expect(splitBlocks('```json {"id":"x"} ```').blocks).toEqual(['{"id":"x"}']);
+  });
+});
+
+describe('parseOptions', () => {
+  it('reads the labels of a choices block', () => {
+    expect(parseOptions('How many days?\n```options\n["Two days","Three days"]\n```')).toEqual([
+      'Two days',
+      'Three days',
+    ]);
+  });
+
+  it('says nothing when the reply has no choices', () => {
+    expect(parseOptions('How many days a week?\n1. Two\n2. Three')).toEqual([]);
+  });
+
+  it('ignores a program block, which is not a list of choices', () => {
+    expect(parseOptions('```json\n{"id":"core","name":"Core"}\n```')).toEqual([]);
+  });
+
+  it('drops anything that is not a label', () => {
+    expect(parseOptions('```options\n["Two",3,null,"",  "Three"]\n```')).toEqual(['Two', 'Three']);
+  });
+
+  it('is quiet about a half-streamed array', () => {
+    expect(parseOptions('```options\n["Two","Thr')).toEqual([]);
+  });
+
+  it('caps a runaway list so the row stays a row', () => {
+    const many = JSON.stringify(Array.from({ length: 20 }, (_, i) => `Choice ${i}`));
+    expect(parseOptions(`\`\`\`options\n${many}\n\`\`\``)).toHaveLength(8);
+  });
+});

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ScreenHeader } from '../components/ui/ScreenHeader';
 import { Thumb } from '../components/exercise/Thumb';
 import { coachChat, type ChatTurn } from '../lib/ai/client';
-import { withoutProgramBlock } from '../lib/ai/prose';
+import { parseOptions, withoutBlocks } from '../lib/ai/blocks';
 import { coachContext } from '../lib/coachContext';
 import { extractJsonBlocks } from '../lib/chatPrompt';
 import { diffChanges, repsLabel, weightLabel, type ChangeItem } from '../lib/diffProgram';
@@ -217,6 +217,13 @@ export function Coach({ programId }: { programId?: string }) {
     composer.current?.focus();
   }
 
+  // The last thing the coach said may offer a handful of replies. Only the newest
+  // reply, and only while nothing is in flight — an old chip row is a trap, since
+  // tapping it would answer a question that has moved on.
+  const last = messages[messages.length - 1];
+  const choices =
+    !busy && !streaming && last?.role === 'assistant' ? parseOptions(last.content) : [];
+
   return (
     <main className="mx-auto max-w-md px-5 pb-[max(2rem,env(safe-area-inset-bottom))] pt-[max(1rem,env(safe-area-inset-top))]">
       <ScreenHeader
@@ -254,6 +261,21 @@ export function Coach({ programId }: { programId?: string }) {
 
         {streaming && <Bubble role="assistant" text={streaming} caret />}
         {busy && !streaming && <p className="text-body text-muted">Thinking…</p>}
+
+        {choices.length > 0 && (
+          <div role="group" aria-label="Choose a reply" className="flex flex-wrap gap-2 pt-1">
+            {choices.map((choice) => (
+              <button
+                key={choice}
+                type="button"
+                onClick={() => void send(choice)}
+                className="min-h-11 rounded-full border border-accent/60 bg-surface px-4 text-body font-medium"
+              >
+                {choice}
+              </button>
+            ))}
+          </div>
+        )}
       </section>
 
       {error && (
@@ -341,7 +363,7 @@ function Bubble({
   caret?: boolean;
 }) {
   const mine = role === 'user';
-  const shown = mine ? text : withoutProgramBlock(text);
+  const shown = mine ? text : withoutBlocks(text);
   if (!mine && !shown) return null;
   return (
     <div className={`flex ${mine ? 'justify-end' : 'justify-start'}`}>

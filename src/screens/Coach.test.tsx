@@ -200,8 +200,7 @@ describe('the coach screen', () => {
     expect(screen.getByText(/all programs and recent history/i)).toBeTruthy();
   });
 
-  it('names the deep-linked program as a focus hint without dropping the rest', async () => {
-    usePrograms.setState({
+  it('names the deep-linked program as a focus hint without dropping the rest', async () => {    usePrograms.setState({
       programs: [program('upper-a', 'Upper A', 3), program('core-day', 'Core Day', 2)],
       loaded: true,
     });
@@ -220,5 +219,66 @@ describe('the coach screen', () => {
     expect(brief).toContain('id: core-day');
     expect(brief.indexOf('## Focus')).toBeLessThan(brief.indexOf('## Programs'));
     expect(turns()[1]).toEqual({ role: 'user', content: 'Add a core day' });
+  });
+});
+
+describe('the choices under a reply', () => {
+  /** Stream one canned reply, and hand back the last body the app sent. */
+  function stub(reply: string) {
+    let sent: { messages: { role: string; content: string }[] } | null = null;
+    vi.stubGlobal('fetch', (_url: string, init: RequestInit) => {
+      sent = JSON.parse(String(init.body));
+      const body = new ReadableStream<Uint8Array>({
+        start(c) {
+          c.enqueue(
+            new TextEncoder().encode(
+              `data: ${JSON.stringify({ choices: [{ delta: { content: reply } }] })}\n\ndata: [DONE]\n\n`,
+            ),
+          );
+          c.close();
+        },
+      });
+      return Promise.resolve(new Response(body, { status: 200 }));
+    });
+    return () => (sent as unknown as { messages: { role: string; content: string }[] }).messages;
+  }
+
+  const asking = 'How many days a week?\n```options\n["Two days","Three days"]\n```';
+
+  it('turns the options block into buttons and keeps it out of the bubble', async () => {
+    stub(asking);
+    render(<Coach />);
+    fireEvent.change(screen.getByLabelText('Message to the coach'), { target: { value: 'Hi' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Two days' })).toBeTruthy());
+    expect(screen.getByRole('button', { name: 'Three days' })).toBeTruthy();
+    // The fence is data, not something to read in the chat.
+    expect(screen.queryByText(/```/)).toBeNull();
+    expect(screen.getByText('How many days a week?')).toBeTruthy();
+  });
+
+  it('sends the tapped choice as the next reply', async () => {
+    const sent = stub(asking);
+    render(<Coach />);
+    fireEvent.change(screen.getByLabelText('Message to the coach'), { target: { value: 'Hi' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Three days' })).toBeTruthy());
+
+    fireEvent.click(screen.getByRole('button', { name: 'Three days' }));
+
+    await waitFor(() => expect(sent().at(-1)).toEqual({ role: 'user', content: 'Three days' }));
+    // The button became a bubble, so it cannot be tapped twice.
+    expect(screen.queryByRole('group', { name: 'Choose a reply' })).toBeTruthy();
+  });
+
+  it('offers no buttons when the reply has no options block', async () => {
+    stub('Two days a week is plenty to start.');
+    render(<Coach />);
+    fireEvent.change(screen.getByLabelText('Message to the coach'), { target: { value: 'Hi' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+
+    await waitFor(() => expect(screen.getByText('Two days a week is plenty to start.')).toBeTruthy());
+    expect(screen.queryByRole('group', { name: 'Choose a reply' })).toBeNull();
   });
 });

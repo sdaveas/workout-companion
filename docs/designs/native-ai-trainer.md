@@ -86,6 +86,27 @@ New `src/screens/Coach.tsx`, route `#/coach` (optionally `#/coach/:programId`):
 - Entry points: Program detail → "Ask the coach" (seeds the brief), and `CoachChat.tsx` gains an
   in-app mode next to "Open in ChatGPT", which stays for anyone who prefers it.
 
+**One reply, one fenced block.** The bubble is plain text, so anything structured is cut out of
+it first (`src/lib/ai/blocks.ts`) and handed to whatever draws it:
+
+| Block | Body | Drawn by |
+|---|---|---|
+| ` ```json ` | one program | the proposal card, with art and the diff |
+| ` ```options ` | array of strings | a row of buttons under the reply |
+
+The model is told a reply ends with exactly one of them: options while it is still asking,
+the program when it is done. A tapped option is sent verbatim as the next user turn, so there
+is no choice id to keep in sync — and the option strings are written to stand on their own
+("Use Seated Cable Row", not "2").
+
+This replaced a numbered list in the prose, which was the densest thing on the screen: the
+coach printed each change once as a bullet and the card printed it again as a row. A reply with
+no block still renders as it did, so an older Worker is not a broken app.
+
+Generative UI — the model returning a component tree — was considered and rejected. The entire
+perceived gain here was "the options are tappable", which is a fence and a button row, not a
+component registry, a streaming partial renderer and a sandbox.
+
 No session or history writes are exposed to the coach, in either direction. It reads the brief;
 it proposes programs; a human clicks.
 
