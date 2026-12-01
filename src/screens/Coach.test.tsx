@@ -271,14 +271,14 @@ describe('the choices under a reply', () => {
     expect(screen.getByText('How many days a week?')).toBeTruthy();
   });
 
-  it('sends nothing until a choice is picked', async () => {
+  it('leaves Send off until there is something to send', async () => {
     await ask(asking);
 
     await waitFor(() => expect(screen.getByRole('button', { name: 'Two days' })).toBeTruthy());
-    expect(screen.queryByRole('button', { name: 'Send choice' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Send' }).hasAttribute('disabled')).toBe(true);
   });
 
-  it('sends one tapped choice', async () => {
+  it("sends one tapped choice with the chat's own Send button", async () => {
     const sent = await ask(asking);
     await waitFor(() => expect(screen.getByRole('button', { name: 'Three days' })).toBeTruthy());
 
@@ -286,7 +286,7 @@ describe('the choices under a reply', () => {
     expect(screen.getByRole('button', { name: 'Three days' }).getAttribute('aria-pressed')).toBe(
       'true',
     );
-    fireEvent.click(screen.getByRole('button', { name: 'Send choice' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }));
 
     await waitFor(() => expect(sent().at(-1)).toEqual({ role: 'user', content: 'Three days' }));
   });
@@ -297,10 +297,28 @@ describe('the choices under a reply', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Two days' }));
     fireEvent.click(screen.getByRole('button', { name: 'Three days' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Send 2 choices' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }));
 
     await waitFor(() =>
       expect(sent().at(-1)).toEqual({ role: 'user', content: 'Two days\nThree days' }),
+    );
+  });
+
+  it('sends the ticks and the typed words together', async () => {
+    const sent = await ask(asking);
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Three days' })).toBeTruthy());
+
+    fireEvent.click(screen.getByRole('button', { name: 'Three days' }));
+    fireEvent.change(screen.getByLabelText('Message to the coach'), {
+      target: { value: 'but keep Sunday free' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+
+    await waitFor(() =>
+      expect(sent().at(-1)).toEqual({
+        role: 'user',
+        content: 'Three days\nbut keep Sunday free',
+      }),
     );
   });
 
@@ -313,7 +331,7 @@ describe('the choices under a reply', () => {
     fireEvent.click(chip);
 
     expect(chip.getAttribute('aria-pressed')).toBe('false');
-    expect(screen.queryByRole('button', { name: 'Send choice' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Send' }).hasAttribute('disabled')).toBe(true);
   });
 
   it('forgets the ticks once the reply is sent', async () => {
@@ -321,7 +339,7 @@ describe('the choices under a reply', () => {
     await waitFor(() => expect(screen.getByRole('button', { name: 'Two days' })).toBeTruthy());
 
     fireEvent.click(screen.getByRole('button', { name: 'Two days' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Send choice' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }));
 
     await waitFor(() => expect(screen.getByRole('button', { name: 'Two days' })).toBeTruthy());
     expect(screen.getByRole('button', { name: 'Two days' }).getAttribute('aria-pressed')).toBe(

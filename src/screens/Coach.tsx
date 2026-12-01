@@ -167,7 +167,11 @@ export function Coach({ programId }: { programId?: string }) {
 
   async function send(text: string) {
     const typed = text.trim();
-    if (!typed || busy) return;
+    // A tapped choice is part of the message, not a replacement for it: "All of them"
+    // plus "and put it on Wednesday" is one answer, and it is what gets sent.
+    const chosen = picked.filter(Boolean);
+    if ((!typed && chosen.length === 0) || busy) return;
+    const content = [...chosen, typed].filter(Boolean).join('\n');
 
     // The brief is built by the effect once history has loaded, but a tap before that
     // must not send a question stripped of its context.
@@ -181,7 +185,7 @@ export function Coach({ programId }: { programId?: string }) {
       // The bubble list hides the brief behind a one-line note; mark it as such.
       if (!brief) setBrief(attached);
     }
-    next.push({ role: 'user', content: typed });
+    next.push({ role: 'user', content });
 
     setMessages(next);
     setInput('');
@@ -339,15 +343,6 @@ export function Coach({ programId }: { programId?: string }) {
                 </button>
               );
             })}
-            {picked.length > 0 && (
-              <button
-                type="button"
-                onClick={() => void send(picked.join('\n'))}
-                className="min-h-11 rounded-full bg-accent px-4 text-body font-semibold text-ink"
-              >
-                {picked.length === 1 ? 'Send choice' : `Send ${picked.length} choices`}
-              </button>
-            )}
           </div>
         )}
       </section>
@@ -417,7 +412,7 @@ export function Coach({ programId }: { programId?: string }) {
           ) : (
             <button
               type="submit"
-              disabled={!input.trim()}
+              disabled={!input.trim() && picked.length === 0}
               className="h-12 shrink-0 rounded-xl bg-accent px-4 text-body font-semibold text-ink disabled:bg-surface disabled:text-muted"
             >
               Send
