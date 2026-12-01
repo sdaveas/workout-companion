@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ScreenHeader } from '../components/ui/ScreenHeader';
 import { coachChat, type ChatTurn } from '../lib/ai/client';
 import { withoutProgramBlock } from '../lib/ai/prose';
-import { BRIEF_MAX_SESSIONS, coachBrief } from '../lib/coachBrief';
+import { coachContext } from '../lib/coachContext';
 import { extractJsonBlocks } from '../lib/chatPrompt';
 import { diffPrograms } from '../lib/diffProgram';
 import { formatDays } from '../lib/format';
@@ -23,7 +23,9 @@ import type { Program } from '../engine/types';
  * before anything is written. Apply is `PasteProgram`'s call — `saveProgram()` then
  * reload the store — so there is one write path in the app, not two.
  *
- * `#/coach/<programId>` seeds the conversation with that program's brief.
+ * `#/coach` opens with the user's whole situation: every saved program and the recent
+ * history across all of them. `#/coach/<programId>` adds one line naming that program —
+ * a focus hint, not a filter, so a change to one day is judged against the rest.
  */
 
 interface Proposal {
@@ -59,6 +61,7 @@ const aborted = (err: unknown) =>
 
 export function Coach({ programId }: { programId?: string }) {
   const programs = usePrograms((s) => s.programs);
+  const programsLoaded = usePrograms((s) => s.loaded);
   const load = usePrograms((s) => s.load);
   const loadHistory = useSession((s) => s.loadHistory);
 
@@ -81,8 +84,9 @@ export function Coach({ programId }: { programId?: string }) {
 
   const program = programId ? (programs.find((p) => p.id === programId) ?? null) : null;
 
-  // The brief reads the last dozen sessions, so history has to exist first — the store
-  // is filled by the screens that show it, and a shared `#/coach/<id>` link has none.
+  // The brief carries every program and the recent history, so both have to exist
+  // first — the history store is filled by the screens that show it, and a shared
+  // `#/coach` link has none.
   useEffect(() => {
     let on = true;
     void loadHistory().then(() => {
@@ -93,13 +97,19 @@ export function Coach({ programId }: { programId?: string }) {
     };
   }, [loadHistory]);
 
-  // The brief is the first user turn, not a question in the box: it is 8 KB of context
-  // and it reads as a wall of text in a bubble.
+  // The brief is the first user turn, not a question in the box: it is a wall of
+  // context and it reads as one in a bubble.
   useEffect(() => {
-    if (seeded.current || !programId || !program || !historyReady) return;
+    if (seeded.current || !historyReady || !programsLoaded) return;
     seeded.current = true;
-    setBrief(coachBrief({ program, sessions: useSession.getState().history }));
-  }, [programId, program, historyReady]);
+    setBrief(
+      coachContext({
+        programs,
+        sessions: useSession.getState().history,
+        focus: programId ?? null,
+      }),
+    );
+  }, [programId, programs, programsLoaded, historyReady]);
 
   // Leaving the screen cancels the stream: a reply nobody is reading is a bill, and
   // the component is gone by the time it would land.
@@ -118,7 +128,8 @@ export function Coach({ programId }: { programId?: string }) {
     // The brief is built by the effect once history has loaded, but a tap before that
     // must not send a question stripped of its context.
     const attached =
-      brief ?? (program ? coachBrief({ program, sessions: useSession.getState().history }) : null);
+      brief ??
+      coachContext({ programs, sessions: useSession.getState().history, focus: programId ?? null });
 
     const next: ChatTurn[] = [...messages];
     if (attached && messages.length === 0) {
@@ -233,7 +244,7 @@ export function Coach({ programId }: { programId?: string }) {
         {messages.map((turn, i) =>
           turn.content === brief ? (
             <p key={i} className="text-label uppercase tracking-label text-muted">
-              {program?.name} · last {BRIEF_MAX_SESSIONS} sessions
+              {program ? `Focus: ${program.name} · ` : ''}all programs and recent history
             </p>
           ) : (
             <Bubble key={i} role={turn.role} text={turn.content} />

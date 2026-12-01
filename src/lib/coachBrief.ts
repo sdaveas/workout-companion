@@ -10,7 +10,8 @@ export const BRIEF_MAX_SESSIONS = 12;
 /** Past this the clipboard gets sticky and the coach starts skimming. */
 const BRIEF_MAX_CHARS = 8000;
 
-const dateOf = (row: SessionRow) => row.finishedAt ?? row.startedAt ?? row.state.updatedAt;
+/** When a session happened: finish, start, or the last thing done in it. */
+export const dateOf = (row: SessionRow) => row.finishedAt ?? row.startedAt ?? row.state.updatedAt;
 
 /** "RDL set 3; Face Pull (whole exercise)" — named, because a count tells a coach nothing. */
 function skipLine(row: SessionRow): string | null {
@@ -47,16 +48,15 @@ function liftedLine(row: SessionRow): string | null {
 }
 
 /** One line per session: when, how long, how much of it, how hard, and what was said. */
-function sessionLines(row: SessionRow): string[] {
+export function sessionLines(row: SessionRow, opts: { programFirst?: boolean } = {}): string[] {
   const at = dateOf(row);
   const summary = summarize(row.state, at);
   const prescribed = summary.setsCompleted + summary.setsSkipped;
-  const parts = [
-    formatDate(at),
-    row.programName,
-    formatDuration(summary.durationMs),
-    `${summary.setsCompleted}/${prescribed} sets`,
-  ];
+  // A brief over several programs leads with the name; one program already says it.
+  const parts = opts.programFirst
+    ? [row.programName, formatDate(at)]
+    : [formatDate(at), row.programName];
+  parts.push(formatDuration(summary.durationMs), `${summary.setsCompleted}/${prescribed} sets`);
   if (summary.rpe != null) parts.push(`RPE ${summary.rpe}`);
   // A skipped set is not an early end; an exercise that was never touched is.
   const quit =
@@ -66,6 +66,18 @@ function sessionLines(row: SessionRow): string[] {
   const note = summary.notes?.trim();
   const line = `${parts.join(' · ')}${note ? ` — "${note}"` : ''}`;
   return [line, skipLine(row), liftedLine(row)].filter((x): x is string => !!x);
+}
+
+/** The last section of a brief: what the coach is being asked to give back. */
+export const WANT_REVIEW = 'Change the program so it survives what the history shows.';
+export const WANT_NEW = 'Tell me what the history says, then what you would change.';
+
+/**
+ * The first line of a brief. The URL travels in the brief, so a coach that has never
+ * seen the file still knows the protocol it is being asked to follow.
+ */
+export function briefHead(now: number): string {
+  return `Open ${COACH_URL} and follow its review protocol. Today is ${formatDate(now)}.`;
 }
 
 /**
@@ -103,14 +115,9 @@ export function coachBrief({
       ? `## History\n${history.join('\n')}`
       : '## History\nNothing logged yet.';
 
-  const want = program
-    ? '## What I want\nChange the program so it survives what the history shows.'
-    : '## What I want\nTell me what the history says, then what you would change.';
+  const want = program ? `## What I want\n${WANT_REVIEW}` : `## What I want\n${WANT_NEW}`;
 
-  // The URL travels in the brief, so a coach that has never seen the file still knows
-  // the protocol it is being asked to follow.
-  const head = `Open ${COACH_URL} and follow its review protocol. Today is ${formatDate(now)}.`;
-  return [head, ...blocks, historyBlock, want].join('\n\n');
+  return [briefHead(now), ...blocks, historyBlock, want].join('\n\n');
 }
 
 /** What the paste box shows when a reply has no program in it. */

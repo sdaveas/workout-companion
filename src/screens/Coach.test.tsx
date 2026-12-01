@@ -33,7 +33,7 @@ const block = (text: string) => '```json\n' + text + '\n```';
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
-  usePrograms.setState({ programs: [] });
+  usePrograms.setState({ programs: [], loaded: false });
 });
 
 describe('readProposal', () => {
@@ -72,9 +72,8 @@ describe('the coach screen', () => {
     expect(screen.getByLabelText('Message to the coach')).toBeTruthy();
   });
 
-  it('sends the program brief as the first turn when the route names a program', async () => {
-    usePrograms.setState({ programs: [program('upper-a', 'Upper A', 3)] });
-
+  /** Stub the stream so `send()` resolves with one sentence, and hand back the turns. */
+  function stubReply() {
     let sent: { messages: { role: string; content: string }[] } | null = null;
     vi.stubGlobal('fetch', (_url: string, init: RequestInit) => {
       sent = JSON.parse(String(init.body));
@@ -90,19 +89,55 @@ describe('the coach screen', () => {
       });
       return Promise.resolve(new Response(body, { status: 200 }));
     });
+    return () => (sent as unknown as { messages: { role: string; content: string }[] }).messages;
+  }
 
-    render(<Coach programId="upper-a" />);
-    const composer = screen.getByLabelText('Message to the coach');
-    fireEvent.change(composer, { target: { value: 'Add a core day' } });
+  it('sends every program and the history as the first turn, even with no deep link', async () => {
+    usePrograms.setState({
+      programs: [program('upper-a', 'Upper A', 3), program('core-day', 'Core Day', 2)],
+      loaded: true,
+    });
+    const turns = stubReply();
+
+    render(<Coach />);
+    fireEvent.change(screen.getByLabelText('Message to the coach'), {
+      target: { value: 'Add a core day' },
+    });
     fireEvent.click(screen.getByRole('button', { name: 'Send' }));
 
     await waitFor(() => expect(screen.getByText('Add a core day.')).toBeTruthy());
 
-    const turns = (sent as unknown as { messages: { role: string; content: string }[] }).messages;
-    expect(turns).toHaveLength(2);
-    expect(turns[0].role).toBe('user');
-    expect(turns[0].content).toContain('## Program');
-    expect(turns[0].content).toContain('id: upper-a');
-    expect(turns[1]).toEqual({ role: 'user', content: 'Add a core day' });
+    const sent = turns();
+    expect(sent).toHaveLength(2);
+    expect(sent[0].content).toContain('## Programs');
+    expect(sent[0].content).toContain('id: upper-a');
+    expect(sent[0].content).toContain('id: core-day');
+    expect(sent[0].content).toContain('## History');
+    expect(sent[0].content).not.toContain('## Focus');
+    expect(sent[1]).toEqual({ role: 'user', content: 'Add a core day' });
+    // The brief is still one hidden line, not a bubble, and it no longer claims a count.
+    expect(screen.getByText(/all programs and recent history/i)).toBeTruthy();
+  });
+
+  it('names the deep-linked program as a focus hint without dropping the rest', async () => {
+    usePrograms.setState({
+      programs: [program('upper-a', 'Upper A', 3), program('core-day', 'Core Day', 2)],
+      loaded: true,
+    });
+    const turns = stubReply();
+
+    render(<Coach programId="upper-a" />);
+    fireEvent.change(screen.getByLabelText('Message to the coach'), {
+      target: { value: 'Add a core day' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+
+    await waitFor(() => expect(screen.getByText('Add a core day.')).toBeTruthy());
+
+    const brief = turns()[0].content;
+    expect(brief).toContain('## Focus\nupper-a');
+    expect(brief).toContain('id: core-day');
+    expect(brief.indexOf('## Focus')).toBeLessThan(brief.indexOf('## Programs'));
+    expect(turns()[1]).toEqual({ role: 'user', content: 'Add a core day' });
   });
 });
