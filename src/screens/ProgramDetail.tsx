@@ -55,7 +55,7 @@ interface Row {
   sets: number;
   repsMin: number;
   repsMax: number;
-  /** What to show: "Bodyweight" or "20 kg". */
+  /** What to show: "Body" or "20 kg". */
   weight: string;
   /** What edit mode types in: the weight without the unit, as the draft holds it. */
   weightKg: string;
@@ -141,7 +141,7 @@ function ProgramView({ program, startEditing }: { program: Program; startEditing
         repsMin: e.repsMin,
         repsMax: e.repsMax,
         weightKg: e.weightKg,
-        weight: e.weightKg.trim() ? `${e.weightKg.trim()} kg` : 'Bodyweight',
+        weight: e.weightKg.trim() ? `${e.weightKg.trim()} kg` : 'Body',
         rest: e.restSeconds,
         nextRest: e.nextRestSeconds,
         // Editing always offers the field; reading only when it says something new.
@@ -296,7 +296,7 @@ function ProgramView({ program, startEditing }: { program: Program; startEditing
                     value={row.weightKg}
                     onChange={(e) => d.patchExercise(i, { weightKg: e.target.value })}
                     onFocus={(e) => e.currentTarget.select()}
-                    placeholder="bodyweight"
+                    placeholder="Body"
                     className="h-11 w-full bg-transparent px-1 text-center tabular-nums outline-none placeholder:text-body focus:ring-2 focus:ring-accent"
                   />
                 ) : (
@@ -304,14 +304,14 @@ function ProgramView({ program, startEditing }: { program: Program; startEditing
                 )}
               </Cell>
               <NumCell
-                label="Rest s"
+                label="Rest (s)"
                 value={row.rest}
                 max={600}
                 onChange={editing ? (v) => d.patchExercise(i, { restSeconds: v }) : undefined}
               />
               {row.showNextRest && (
                 <NumCell
-                  label="Next rest s"
+                  label="Next (s)"
                   value={row.nextRest}
                   max={600}
                   onChange={
@@ -498,9 +498,9 @@ function ProgramView({ program, startEditing }: { program: Program; startEditing
 function Cell({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="block">
-      {/* Always two lines tall: a wrapped label must not drop its input below its
-          neighbours, which is what a four-column row does to "Next rest s". */}
-      <span className="block min-h-7 text-label uppercase tracking-label text-muted">{label}</span>
+      {/* One line, centred over the box: a label that wrapped used to drop its own
+          input below the inputs beside it. */}
+      <span className="block whitespace-nowrap text-center text-label uppercase tracking-label text-muted">{label}</span>
       <div className="mt-1 flex h-11 w-full items-center justify-center rounded-lg bg-field px-2 text-row tabular-nums">
         {children}
       </div>
@@ -526,9 +526,9 @@ function NumCell({
   if (!onChange) return <Cell label={label}>{value}</Cell>;
   return (
     <label className="block">
-      {/* Always two lines tall: a wrapped label must not drop its input below its
-          neighbours, which is what a four-column row does to "Next rest s". */}
-      <span className="block min-h-7 text-label uppercase tracking-label text-muted">{label}</span>
+      {/* One line, centred over the box: a label that wrapped used to drop its own
+          input below the inputs beside it. */}
+      <span className="block whitespace-nowrap text-center text-label uppercase tracking-label text-muted">{label}</span>
       <input
         type="number"
         inputMode="numeric"

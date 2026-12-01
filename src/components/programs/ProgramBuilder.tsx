@@ -150,26 +150,24 @@ export function ProgramBuilder({
 
             <div className="mt-3 grid grid-cols-3 gap-2">
               <label className="block">
-                <span className="block min-h-7 text-label uppercase tracking-label text-muted">
-                  Weight kg
-                </span>
+                <span className="block whitespace-nowrap text-center text-label uppercase tracking-label text-muted">Weight kg</span>
                 <input
                   inputMode="decimal"
                   value={ex.weightKg}
                   onChange={(e) => patchExercise(i, { weightKg: e.target.value })}
                   onFocus={(e) => e.currentTarget.select()}
-                  placeholder="bodyweight"
+                  placeholder="Body"
                   className="mt-1 h-11 w-full rounded-lg bg-field px-2 text-center tabular-nums outline-none focus:ring-2 focus:ring-accent"
                 />
               </label>
               <Num
-                label="Rest s"
+                label="Rest (s)"
                 value={ex.restSeconds}
                 max={600}
                 onChange={(restSeconds) => patchExercise(i, { restSeconds })}
               />
               <Num
-                label="Next rest s"
+                label="Next (s)"
                 value={ex.nextRestSeconds}
                 max={600}
                 onChange={(nextRestSeconds) => patchExercise(i, { nextRestSeconds })}
