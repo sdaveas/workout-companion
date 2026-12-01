@@ -95,9 +95,10 @@ it first (`src/lib/ai/blocks.ts`) and handed to whatever draws it:
 | ` ```options ` | array of strings | a row of buttons under the reply |
 
 The model is told a reply ends with exactly one of them: options while it is still asking,
-the program when it is done. A tapped option is sent verbatim as the next user turn, so there
-is no choice id to keep in sync — and the option strings are written to stand on their own
-("Use Seated Cable Row", not "2").
+the program when it is done. Chips are toggleable and sent together, because "row and pulldown"
+is one answer with two parts; the ticked labels are joined and sent as the next user turn, so
+there is no choice id to keep in sync — and the option strings are written to stand on their
+own ("Use Seated Cable Row", not "2").
 
 This replaced a numbered list in the prose, which was the densest thing on the screen: the
 coach printed each change once as a bullet and the card printed it again as a row. A reply with

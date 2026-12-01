@@ -61,17 +61,17 @@ const aborted = (err: unknown) =>
   err instanceof Error && (err.name === 'AbortError' || err.name === 'TimeoutError');
 
 /**
- * The reply buttons are on by default only once they have earned it: tapping a chip
- * sends it verbatim, which is faster for "Three days" and wrong for a sentence the
- * user would have phrased differently. Off, the choices are a plain list in the reply.
+ * The reply buttons, on unless turned off: a tap is faster than typing "three days"
+ * on a phone. Off, the choices are a plain list in the reply, which is what to use
+ * when the wording matters more than the taps.
  */
 const BUTTONS_KEY = 'wc:coach-buttons';
 
 function readButtons(): boolean {
   try {
-    return localStorage.getItem(BUTTONS_KEY) === 'on';
+    return localStorage.getItem(BUTTONS_KEY) !== 'off';
   } catch {
-    return false;
+    return true;
   }
 }
 
@@ -83,6 +83,8 @@ export function Coach({ programId }: { programId?: string }) {
 
   const [messages, setMessages] = useState<ChatTurn[]>([]);
   const [buttons, setButtons] = useState(readButtons);
+  /** Which chips are ticked. Empty is the resting state. */
+  const [picked, setPicked] = useState<string[]>([]);
   const [streaming, setStreaming] = useState('');
   const [input, setInput] = useState('');
   const [busy, setBusy] = useState(false);
@@ -158,6 +160,7 @@ export function Coach({ programId }: { programId?: string }) {
 
     setMessages(next);
     setInput('');
+    setPicked([]);
     setProposal(null);
     setError(null);
     setBusy(true);
@@ -245,6 +248,7 @@ export function Coach({ programId }: { programId?: string }) {
   function toggleButtons() {
     const next = !buttons;
     setButtons(next);
+    setPicked([]);
     try {
       localStorage.setItem(BUTTONS_KEY, next ? 'on' : 'off');
     } catch {
@@ -292,16 +296,33 @@ export function Coach({ programId }: { programId?: string }) {
 
         {choices.length > 0 && (
           <div role="group" aria-label="Choose a reply" className="flex flex-wrap gap-2 pt-1">
-            {choices.map((choice) => (
+            {choices.map((choice) => {
+              const on = picked.includes(choice);
+              return (
+                <button
+                  key={choice}
+                  type="button"
+                  aria-pressed={on}
+                  onClick={() =>
+                    setPicked(on ? picked.filter((c) => c !== choice) : [...picked, choice])
+                  }
+                  className={`min-h-11 rounded-full border px-4 text-body font-medium ${
+                    on ? 'border-accent bg-accent text-ink' : 'border-accent/60 bg-surface'
+                  }`}
+                >
+                  {choice}
+                </button>
+              );
+            })}
+            {picked.length > 0 && (
               <button
-                key={choice}
                 type="button"
-                onClick={() => void send(choice)}
-                className="min-h-11 rounded-full border border-accent/60 bg-surface px-4 text-body font-medium"
+                onClick={() => void send(picked.join('\n'))}
+                className="min-h-11 rounded-full bg-accent px-4 text-body font-semibold text-ink"
               >
-                {choice}
+                {picked.length === 1 ? 'Send choice' : `Send ${picked.length} choices`}
               </button>
-            ))}
+            )}
           </div>
         )}
       </section>

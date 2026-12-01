@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import 'fake-indexeddb/auto';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { ProposalCard, readProposal } from './Coach';
 import { Coach } from './Coach';
@@ -224,8 +224,6 @@ describe('the coach screen', () => {
 });
 
 describe('the choices under a reply', () => {
-  beforeEach(() => localStorage.setItem('wc:coach-buttons', 'on'));
-
   /** Stream one canned reply, and hand back the last body the app sent. */
   function stub(reply: string) {
     let sent: { messages: { role: string; content: string }[] } | null = null;
@@ -248,11 +246,17 @@ describe('the choices under a reply', () => {
 
   const asking = 'How many days a week?\n```options\n["Two days","Three days"]\n```';
 
-  it('turns the options block into buttons and keeps it out of the bubble', async () => {
-    stub(asking);
+  async function ask(reply: string) {
+    const sent = stub(reply);
     render(<Coach />);
     fireEvent.change(screen.getByLabelText('Message to the coach'), { target: { value: 'Hi' } });
     fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+    await waitFor(() => expect(screen.queryByLabelText('Message to the coach')).toBeTruthy());
+    return sent;
+  }
+
+  it('turns the options block into buttons and keeps it out of the bubble', async () => {
+    await ask(asking);
 
     await waitFor(() => expect(screen.getByRole('button', { name: 'Two days' })).toBeTruthy());
     expect(screen.getByRole('button', { name: 'Three days' })).toBeTruthy();
@@ -261,26 +265,67 @@ describe('the choices under a reply', () => {
     expect(screen.getByText('How many days a week?')).toBeTruthy();
   });
 
-  it('sends the tapped choice as the next reply', async () => {
-    const sent = stub(asking);
-    render(<Coach />);
-    fireEvent.change(screen.getByLabelText('Message to the coach'), { target: { value: 'Hi' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+  it('sends nothing until a choice is picked', async () => {
+    await ask(asking);
+
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Two days' })).toBeTruthy());
+    expect(screen.queryByRole('button', { name: 'Send choice' })).toBeNull();
+  });
+
+  it('sends one tapped choice', async () => {
+    const sent = await ask(asking);
     await waitFor(() => expect(screen.getByRole('button', { name: 'Three days' })).toBeTruthy());
 
     fireEvent.click(screen.getByRole('button', { name: 'Three days' }));
+    expect(screen.getByRole('button', { name: 'Three days' }).getAttribute('aria-pressed')).toBe(
+      'true',
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Send choice' }));
 
     await waitFor(() => expect(sent().at(-1)).toEqual({ role: 'user', content: 'Three days' }));
-    // The button became a bubble, so it cannot be tapped twice.
-    expect(screen.queryByRole('group', { name: 'Choose a reply' })).toBeTruthy();
   });
 
-  it('is off until asked, and writes the choices into the reply instead', async () => {
-    localStorage.clear();
-    stub(asking);
-    render(<Coach />);
-    fireEvent.change(screen.getByLabelText('Message to the coach'), { target: { value: 'Hi' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+  it('sends every ticked choice as one reply', async () => {
+    const sent = await ask(asking);
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Three days' })).toBeTruthy());
+
+    fireEvent.click(screen.getByRole('button', { name: 'Two days' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Three days' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Send 2 choices' }));
+
+    await waitFor(() =>
+      expect(sent().at(-1)).toEqual({ role: 'user', content: 'Two days\nThree days' }),
+    );
+  });
+
+  it('untangles a choice that is tapped twice', async () => {
+    await ask(asking);
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Two days' })).toBeTruthy());
+
+    const chip = screen.getByRole('button', { name: 'Two days' });
+    fireEvent.click(chip);
+    fireEvent.click(chip);
+
+    expect(chip.getAttribute('aria-pressed')).toBe('false');
+    expect(screen.queryByRole('button', { name: 'Send choice' })).toBeNull();
+  });
+
+  it('forgets the ticks once the reply is sent', async () => {
+    await ask(asking);
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Two days' })).toBeTruthy());
+
+    fireEvent.click(screen.getByRole('button', { name: 'Two days' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Send choice' }));
+
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Two days' })).toBeTruthy());
+    expect(screen.getByRole('button', { name: 'Two days' }).getAttribute('aria-pressed')).toBe(
+      'false',
+    );
+  });
+
+  it('writes the choices out as a list when the buttons are turned off', async () => {
+    localStorage.setItem('wc:coach-buttons', 'off');
+    await ask(asking);
 
     await waitFor(() => expect(screen.getByText(/1\. Two days/)).toBeTruthy());
     expect(screen.getByText(/2\. Three days/)).toBeTruthy();
@@ -288,21 +333,17 @@ describe('the choices under a reply', () => {
   });
 
   it('remembers the switch across visits', async () => {
-    localStorage.clear();
     const { unmount } = render(<Coach />);
-    fireEvent.click(screen.getByRole('button', { name: /Answer buttons off/ }));
-    expect(localStorage.getItem('wc:coach-buttons')).toBe('on');
+    fireEvent.click(screen.getByRole('button', { name: /Answer buttons on/ }));
+    expect(localStorage.getItem('wc:coach-buttons')).toBe('off');
     unmount();
 
     render(<Coach />);
-    expect(screen.getByRole('button', { name: /Answer buttons on/ })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /Answer buttons off/ })).toBeTruthy();
   });
 
   it('offers no buttons when the reply has no options block', async () => {
-    stub('Two days a week is plenty to start.');
-    render(<Coach />);
-    fireEvent.change(screen.getByLabelText('Message to the coach'), { target: { value: 'Hi' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+    await ask('Two days a week is plenty to start.');
 
     await waitFor(() => expect(screen.getByText('Two days a week is plenty to start.')).toBeTruthy());
     expect(screen.queryByRole('group', { name: 'Choose a reply' })).toBeNull();
