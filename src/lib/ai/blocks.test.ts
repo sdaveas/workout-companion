@@ -27,6 +27,32 @@ describe('withoutBlocks', () => {
   });
 });
 
+describe('a program without its fence', () => {
+  const bare =
+    '{"schema_version":1,"id":"core","name":"Core Day","exercises":[{"id":"plank","name":"Plank"}]}';
+
+  it('is cut, and the sentence after it survives', () => {
+    expect(withoutBlocks(`Six exercises, about 45 minutes.\n${bare}\nKeep it if it fits.`)).toBe(
+      'Six exercises, about 45 minutes.\n\nKeep it if it fits.',
+    );
+  });
+
+  it('is dropped to the end of a reply that is still streaming', () => {
+    expect(withoutBlocks(`Six exercises.\n{"schema_version":1,"id":"core","exercises":[{"id":"pl`)).toBe(
+      'Six exercises.',
+    );
+  });
+
+  it('leaves a brace in ordinary prose alone', () => {
+    expect(withoutBlocks('Press the {"enter"} key.')).toBe('Press the {"enter"} key.');
+  });
+
+  it('does not mistake a brace inside a string for the end of the object', () => {
+    const sneaky = '{"schema_version":1,"id":"x","name":"a } b","exercises":[]}';
+    expect(withoutBlocks(`Here.\n${sneaky}\nDone.`)).toBe('Here.\n\nDone.');
+  });
+});
+
 describe('splitBlocks', () => {
   it('keeps every block, language tag stripped', () => {
     const text = 'Two things.\n```options\n["Yes"]\n```\nand\n```json\n{"id":"x"}\n```\nDone.';

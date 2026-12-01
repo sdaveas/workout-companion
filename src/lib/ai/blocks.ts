@@ -7,7 +7,9 @@
  * bubble keeps the sentences around them.
  *
  * An unterminated fence means the reply is still streaming: everything from it is
- * hidden, so the user never watches json type itself out.
+ * hidden, so the user never watches json type itself out. The same goes for a program
+ * the model forgot to fence — it is cut by its closing brace, or dropped to the end of
+ * the reply while it is still arriving.
  */
 export interface ReplyBlocks {
   /** What the bubble shows. */
@@ -38,7 +40,7 @@ export function splitBlocks(text: string): ReplyBlocks {
     rest = rest.slice(close + 3);
   }
 
-  return { prose: tidy(prose), blocks };
+  return { prose: tidy(stripBareProgram(prose)), blocks };
 }
 
 /** The reply without its blocks: what the bubble shows. */
@@ -95,6 +97,58 @@ function body(raw: string): string {
     .replace(/^[ \t]*[a-zA-Z0-9_+-]*[ \t]*\r?\n/, '')
     .replace(/^(json|options|text)[ \t]+/i, '')
     .trim();
+}
+
+/**
+ * A program outside a fence.
+ *
+ * The model does not always remember the fence, and a bare object is worse than a
+ * fenced one: it spills across the bubble. Only an object that names itself a program
+ * is cut, so an ordinary brace in a sentence stays where it was.
+ */
+function stripBareProgram(text: string): string {
+  let out = '';
+  let rest = text;
+
+  for (;;) {
+    const start = rest.indexOf('{"');
+    if (start === -1) return out + rest;
+
+    const end = closingBrace(rest, start);
+    const stop = end === -1 ? rest.length : end + 1;
+    const body = rest.slice(start, stop);
+
+    if (!body.includes('"schema_version"')) {
+      out += rest.slice(0, start + 2);
+      rest = rest.slice(start + 2);
+      continue;
+    }
+
+    out += `${rest.slice(0, start)} `;
+    rest = rest.slice(stop);
+  }
+}
+
+/** The brace that closes the object opened at `from`, skipping braces inside strings. */
+function closingBrace(text: string, from: number): number {
+  let depth = 0;
+  let quoted = false;
+
+  for (let at = from; at < text.length; at += 1) {
+    const char = text[at];
+    if (quoted) {
+      if (char === '\\') at += 1;
+      else if (char === '"') quoted = false;
+      continue;
+    }
+    if (char === '"') quoted = true;
+    else if (char === '{') depth += 1;
+    else if (char === '}') {
+      depth -= 1;
+      if (depth === 0) return at;
+    }
+  }
+  return -1;
 }
 
 /** The gaps the cut leaves behind are not what the sentence meant. */
