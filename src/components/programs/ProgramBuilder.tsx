@@ -150,7 +150,9 @@ export function ProgramBuilder({
 
             <div className="mt-3 grid grid-cols-3 gap-2">
               <label className="block">
-                <span className="text-label uppercase tracking-label text-muted">Weight kg</span>
+                <span className="block min-h-7 text-label uppercase tracking-label text-muted">
+                  Weight kg
+                </span>
                 <input
                   inputMode="decimal"
                   value={ex.weightKg}

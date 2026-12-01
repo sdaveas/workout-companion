@@ -498,7 +498,9 @@ function ProgramView({ program, startEditing }: { program: Program; startEditing
 function Cell({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="block">
-      <span className="text-label uppercase tracking-label text-muted">{label}</span>
+      {/* Always two lines tall: a wrapped label must not drop its input below its
+          neighbours, which is what a four-column row does to "Next rest s". */}
+      <span className="block min-h-7 text-label uppercase tracking-label text-muted">{label}</span>
       <div className="mt-1 flex h-11 w-full items-center justify-center rounded-lg bg-field px-2 text-row tabular-nums">
         {children}
       </div>
@@ -524,7 +526,9 @@ function NumCell({
   if (!onChange) return <Cell label={label}>{value}</Cell>;
   return (
     <label className="block">
-      <span className="text-label uppercase tracking-label text-muted">{label}</span>
+      {/* Always two lines tall: a wrapped label must not drop its input below its
+          neighbours, which is what a four-column row does to "Next rest s". */}
+      <span className="block min-h-7 text-label uppercase tracking-label text-muted">{label}</span>
       <input
         type="number"
         inputMode="numeric"

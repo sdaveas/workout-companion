@@ -19,7 +19,9 @@ export function NumField({
 }) {
   return (
     <label className="block">
-      <span className="text-label uppercase tracking-label text-muted">{label}</span>
+      {/* Two lines of room: "Next rest s" wraps in a four-column row, and a label that
+          grows would drop its own input below the inputs beside it. */}
+      <span className="block min-h-7 text-label uppercase tracking-label text-muted">{label}</span>
       <input
         ref={inputRef}
         type="number"
