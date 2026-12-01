@@ -17,6 +17,8 @@ export const weightLabel = (kg: number | null, perHand: boolean) => {
   return `${round2(kg)} kg${perHand ? ' per hand' : ''}`;
 };
 const restLabel = (seconds: number) => (seconds === 0 ? 'no rest' : `${seconds}s rest`);
+const joined = (parts: Array<{ before: string; after: string }>) =>
+  parts.map((part) => `${part.before} → ${part.after}`).join(', ');
 
 export type ChangeKind = 'renamed' | 'added' | 'changed' | 'removed' | 'reordered';
 
@@ -28,12 +30,23 @@ export interface ChangeItem {
   text: string;
   /** The id whose drawing to show: the new one, except for a removal, which keeps the old. */
   exerciseId?: string;
+  /**
+   * The change in two halves, so a card can strike one and colour the other. `text` is
+   * the same halves joined, which is why the two cannot disagree.
+   */
+  parts?: ChangePart[];
+}
+
+export interface ChangePart {
+  before: string;
+  after: string;
 }
 
 export function diffChanges(before: Program, after: Program): ChangeItem[] {
   const changes: ChangeItem[] = [];
   if (before.name !== after.name) {
-    changes.push({ kind: 'renamed', name: after.name, text: `Name: "${before.name}" → "${after.name}"` });
+    const parts = [{ before: `"${before.name}"`, after: `"${after.name}"` }];
+    changes.push({ kind: 'renamed', name: after.name, text: `Name: ${joined(parts)}`, parts });
   }
 
   const old = new Map(before.exercises.map((e) => [e.id, e]));
@@ -51,23 +64,27 @@ export function diffChanges(before: Program, after: Program): ChangeItem[] {
     }
     old.delete(exercise.id);
 
-    const parts: string[] = [];
-    if (was.sets !== exercise.sets) parts.push(`${was.sets} sets → ${exercise.sets} sets`);
+    const parts: ChangePart[] = [];
+    if (was.sets !== exercise.sets) parts.push({ before: `${was.sets} sets`, after: `${exercise.sets} sets` });
     if (was.reps.min !== exercise.reps.min || was.reps.max !== exercise.reps.max) {
-      parts.push(`${repsLabel(was.reps.min, was.reps.max)} reps → ${repsLabel(exercise.reps.min, exercise.reps.max)} reps`);
+      parts.push({
+        before: `${repsLabel(was.reps.min, was.reps.max)} reps`,
+        after: `${repsLabel(exercise.reps.min, exercise.reps.max)} reps`,
+      });
     }
     const beforeWeight = weightLabel(was.weightKg, was.perHand);
     const afterWeight = weightLabel(exercise.weightKg, exercise.perHand);
-    if (beforeWeight !== afterWeight) parts.push(`${beforeWeight} → ${afterWeight}`);
+    if (beforeWeight !== afterWeight) parts.push({ before: beforeWeight, after: afterWeight });
     if (was.restSeconds !== exercise.restSeconds) {
-      parts.push(`${restLabel(was.restSeconds)} → ${restLabel(exercise.restSeconds)}`);
+      parts.push({ before: restLabel(was.restSeconds), after: restLabel(exercise.restSeconds) });
     }
     if (parts.length > 0) {
       changes.push({
         kind: 'changed',
         name: exercise.name,
-        text: `${exercise.name}: ${parts.join(', ')}`,
+        text: `${exercise.name}: ${joined(parts)}`,
         exerciseId: exercise.id,
+        parts,
       });
     }
   }

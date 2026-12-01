@@ -5,7 +5,13 @@ import { coachChat, type ChatTurn } from '../lib/ai/client';
 import { parseOptions, replyText } from '../lib/ai/blocks';
 import { coachContext } from '../lib/coachContext';
 import { extractJsonBlocks } from '../lib/chatPrompt';
-import { diffChanges, repsLabel, weightLabel, type ChangeItem } from '../lib/diffProgram';
+import {
+  diffChanges,
+  repsLabel,
+  weightLabel,
+  type ChangeItem,
+  type ChangePart,
+} from '../lib/diffProgram';
 import { formatDays } from '../lib/format';
 import { uniqueId, uniqueName, withIdentity } from '../lib/identity';
 import { withDays } from '../lib/schedule';
@@ -462,6 +468,52 @@ function Row({
   );
 }
 
+/** One change, read as a before and an after rather than as a sentence. */
+function ChangeLine({ change }: { change: ChangeItem }) {
+  if (change.kind === 'reordered') {
+    return <p className="text-body text-muted">{change.text}</p>;
+  }
+
+  return (
+    <>
+      <p
+        className={`truncate text-row font-medium ${
+          change.kind === 'removed' ? 'text-danger line-through' : ''
+        }`}
+      >
+        {change.kind === 'renamed' ? 'Name' : change.name}
+      </p>
+      {change.parts ? (
+        <p className="text-body">
+          {change.parts.map((part, i) => (
+            <span key={part.before} className="whitespace-nowrap">
+              {i > 0 && <span className="text-muted">, </span>}
+              <Part part={part} />
+            </span>
+          ))}
+        </p>
+      ) : (
+        <p className={`text-body ${change.kind === 'added' ? 'text-good' : 'text-muted'}`}>
+          {change.kind === 'added' ? 'added' : 'removed'}
+        </p>
+      )}
+    </>
+  );
+}
+
+/** The half that is going, and the half that replaces it. */
+function Part({ part }: { part: ChangePart }) {
+  return (
+    <>
+      <s className="text-danger">{part.before}</s>
+      <span className="text-muted" aria-hidden>
+        {' → '}
+      </span>
+      <span className="text-good">{part.after}</span>
+    </>
+  );
+}
+
 /** What the reply would change, with the three answers a lifter needs. */
 export function ProposalCard({
   proposal,
@@ -517,9 +569,9 @@ export function ProposalCard({
                   name={change.name}
                   // `reordered`/`renamed` name nothing you could draw.
                   thumb={change.exerciseId !== undefined}
-                  muted={change.kind === 'renamed' || change.kind === 'reordered'}
+                  muted={change.kind === 'reordered'}
                 >
-                  {change.text}
+                  <ChangeLine change={change} />
                 </Row>
               ))}
             </ul>

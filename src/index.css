@@ -8,6 +8,7 @@
   --color-muted: #8b8f98;
   --color-accent: #d7ff3f;
   --color-danger: #ff5c5c;
+  --color-good: #6ee7a8;
 
   /* Five type jobs, and nothing else on a screen uses a raw size. --text-label is
      the single label style: uppercase, one size, one tracking. font-gym is the

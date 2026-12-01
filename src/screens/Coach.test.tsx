@@ -135,14 +135,20 @@ describe('the proposal card', () => {
     const update = card(block(upperA(4, true).raw), [upperA(3, true)]);
     const rows = update.container.querySelectorAll('li');
     expect(rows).toHaveLength(1);
-    expect(rows[0].textContent).toContain('Bench Press: 3 sets → 4 sets');
+    // Split into the half that goes and the half that replaces it, so they can be
+    // struck and coloured; the sentence is still the same one the paste screen reads.
+    expect(rows[0].textContent).toBe('Bench Press3 sets → 4 sets');
+    expect(rows[0].querySelector('s')?.textContent).toBe('3 sets');
+    expect(rows[0].querySelector('s')?.className).toContain('text-danger');
+    expect(rows[0].querySelector('span.text-good')?.textContent).toBe('4 sets');
     expect(rows[0].querySelector('[aria-hidden]')).toBeTruthy();
     cleanup();
 
     // A removed lift keeps its drawing, so the row reads next to the lift it names.
     const removal = card(block(upperA(3, false).raw), [upperA(3, true)]);
     const [row] = Array.from(removal.container.querySelectorAll('li'));
-    expect(row.textContent).toContain('Leg Curl: removed');
+    expect(row.textContent).toBe('Leg Curlremoved');
+    expect(row.querySelector('.line-through')).toBeTruthy();
     expect(row.querySelector('[aria-hidden]')).toBeTruthy();
   });
 });
