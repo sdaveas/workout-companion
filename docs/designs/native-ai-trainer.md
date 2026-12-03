@@ -113,6 +113,10 @@ it proposes programs; a human clicks.
 
 ### 4. Cost is capped by the subscription, not by code
 
+- The model is asked for in two steps: `deepseek-v4.1-flash-free` first (price zero, so it
+  draws on neither the Go meter nor the budget), then the Go copy of the same model when the
+  free one answers 429. Nothing has been streamed at that point, so the second try is free
+  of consequence. A 400 or a 500 is *not* retried — every model would fail the same way.
 - The provider is **OpenCode Go**, already paid for. Its 5-hour, weekly and monthly
   allowances are the ceiling, provided **Extra Usage stays off** in the console — with it on,
   overage silently draws from the credit balance and the cap disappears.

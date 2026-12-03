@@ -11,7 +11,7 @@ routes = [{ pattern = "coach.br3.space", custom_domain = true }]
 
 [vars]
 
-# Public values. All four are readable in the deployed Worker, so none of them is a
+# Public values. All of these are readable in the deployed Worker, so none is a
 # secret — the app's allow-list origin, the model name, where the model lives, and the
 # per-reply token ceiling.
 ALLOWED_ORIGIN = "https://workout.br3.space,http://localhost:5173,http://localhost:5174,http://127.0.0.1:5173"
@@ -21,6 +21,11 @@ ALLOWED_ORIGIN = "https://workout.br3.space,http://localhost:5173,http://localho
 # subscription stops being the right home for it.
 AI_MODEL = "deepseek-v4.1-flash"
 AI_BASE = "https://opencode.ai/inference/go/openai/v1"
+
+# The same model, priced at zero, tried first: it draws on neither the Go meter nor the
+# budget. When it refuses (its own limits are tighter), the copy above answers.
+AI_FREE_MODEL = "deepseek-v4.1-flash-free"
+AI_FREE_BASE = "https://opencode.ai/inference/v1"
 
 # Not a cost cap on its own: the provider account is prepaid, and the balance is the
 # hard ceiling. This bounds one reply.

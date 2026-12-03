@@ -174,3 +174,66 @@ describe('the rate limit', () => {
     expect(RATE.limit).toHaveBeenCalledWith({ key: '1.2.3.4' });
   });
 });
+
+describe('the model chain', () => {
+  const body = { messages: [{ role: 'user', content: 'hi' }] };
+  const both: Env = {
+    ...env,
+    AI_FREE_MODEL: 'deepseek-v4.1-flash-free',
+    AI_FREE_BASE: 'https://free.example.test',
+  };
+
+  /** Answers each call with the next status in the list, and records the bodies sent. */
+  function sequence(...statuses: number[]) {
+    const calls: Array<{ url: string; model: string }> = [];
+    vi.stubGlobal('fetch', (url: string, init: RequestInit) => {
+      const asked = JSON.parse(String(init.body)) as { model: string };
+      calls.push({ url, model: asked.model });
+      const status = statuses[calls.length - 1] ?? 200;
+      return Promise.resolve(
+        new Response('data: [DONE]\n\n', { status, headers: { 'content-type': 'text/event-stream' } }),
+      );
+    });
+    return calls;
+  }
+
+  it('asks the free copy first and never touches the paid one', async () => {
+    const calls = sequence(200);
+
+    const res = await handle(post(body), both);
+
+    expect(res.status).toBe(200);
+    expect(calls).toHaveLength(1);
+    expect(calls[0].url).toBe('https://free.example.test/chat/completions');
+    expect(calls[0].model).toBe('deepseek-v4.1-flash-free');
+  });
+
+  it('falls through to the paid copy when the free one is used up', async () => {
+    const calls = sequence(429, 200);
+
+    const res = await handle(post(body), both);
+
+    expect(res.status).toBe(200);
+    // `AI_MODEL` in this file's env is the stand-in for the paid copy.
+    expect(calls.map((c) => c.model)).toEqual(['deepseek-v4.1-flash-free', env.AI_MODEL]);
+    expect(calls[1].url).toBe('https://api.example.test/chat/completions');
+  });
+
+  it('does not paper over a bad request by asking another model', async () => {
+    const calls = sequence(400);
+
+    const res = await handle(post(body), both);
+
+    expect(res.status).toBe(400);
+    expect(calls).toHaveLength(1);
+  });
+
+  it('keeps the paid copy last, so a run of refusals still reports one', async () => {
+    const calls = sequence(429, 429);
+
+    const res = await handle(post(body), both);
+
+    expect(res.status).toBe(429);
+    expect(calls).toHaveLength(2);
+  });
+});

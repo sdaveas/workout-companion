@@ -15,6 +15,13 @@ export type Env = {
   AI_MODEL: string;
   /** Default https://api.deepseek.com */
   AI_BASE?: string;
+  /**
+   * The free copy of the model, tried first. Priced at zero, so it draws on neither the
+   * plan's meter nor the budget; the paid copy is what answers once it is exhausted.
+   * Unset means one model, as before.
+   */
+  AI_FREE_MODEL?: string;
+  AI_FREE_BASE?: string;
   ALLOWED_ORIGIN: string;
   /** Default 1800. */
   MAX_TOKENS?: string;
@@ -34,6 +41,12 @@ const DEFAULT_BASE = 'https://api.deepseek.com';
 const DEFAULT_MAX_TOKENS = 1800;
 /** Identify the client, not the HTTP library. */
 const CLIENT_USER_AGENT = 'wc-coach/0.1';
+/**
+ * Statuses that mean "this model is not available to you right now": no entitlement, no
+ * allowance, or no such model. Anything else — a 400, a 500 — is the same on every model,
+ * so falling through would only hide it.
+ */
+const UNUSABLE = new Set([401, 402, 403, 404, 429]);
 
 interface Turn {
   role: 'user' | 'assistant';
@@ -122,34 +135,55 @@ export async function handle(request: Request, env: Env): Promise<Response> {
   const turns = keepTurns(raw);
   if (turns.length === 0) return refuse(env, 400, 'Expected at least one message.');
 
-  const base = (env.AI_BASE ?? DEFAULT_BASE).replace(/\/+$/, '');
+  // Free first, then the paid copy. Both speak the same API, so the only difference is
+  // which base and model name goes in the request.
+  const steps: Array<{ base: string; model: string }> = [];
+  if (env.AI_FREE_MODEL) {
+    steps.push({
+      base: (env.AI_FREE_BASE ?? DEFAULT_BASE).replace(/\/+$/, ''),
+      model: env.AI_FREE_MODEL,
+    });
+  }
+  steps.push({ base: (env.AI_BASE ?? DEFAULT_BASE).replace(/\/+$/, ''), model: env.AI_MODEL });
+
   const maxTokens = Number(env.MAX_TOKENS ?? DEFAULT_MAX_TOKENS) || DEFAULT_MAX_TOKENS;
 
   // OpenCode Go asks third-party clients to say who they are and to keep one session id
   // per conversation, so it can route and cache. Harmless to providers that ignore them.
   const session = request.headers.get('x-wc-session') ?? crypto.randomUUID();
 
-  let upstream: Response;
-  try {
-    upstream = await fetch(`${base}/chat/completions`, {
-      method: 'POST',
-      headers: {
-        'content-type': 'application/json',
-        authorization: `Bearer ${env.AI_API_KEY}`,
-        'user-agent': CLIENT_USER_AGENT,
-        'x-opencode-session': session,
-      },
-      body: JSON.stringify({
-        model: env.AI_MODEL,
-        // Ours first, and only ours: the client's turns cannot outrank it.
-        messages: [{ role: 'system', content: SYSTEM_PROMPT }, ...turns],
-        stream: true,
-        max_tokens: maxTokens,
-      }),
-    });
-  } catch {
-    return refuse(env, 502, 'The coach could not be reached.');
+  let upstream: Response | null = null;
+  let used = steps[0];
+  for (const [i, step] of steps.entries()) {
+    used = step;
+    const last = i === steps.length - 1;
+    try {
+      upstream = await fetch(`${step.base}/chat/completions`, {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          authorization: `Bearer ${env.AI_API_KEY}`,
+          'user-agent': CLIENT_USER_AGENT,
+          'x-opencode-session': session,
+        },
+        body: JSON.stringify({
+          model: step.model,
+          // Ours first, and only ours: the client's turns cannot outrank it.
+          messages: [{ role: 'system', content: SYSTEM_PROMPT }, ...turns],
+          stream: true,
+          max_tokens: maxTokens,
+        }),
+      });
+    } catch {
+      // A dead endpoint is a reason to try the other one, not to give up on the turn.
+      if (last) return refuse(env, 502, 'The coach could not be reached.');
+      continue;
+    }
+    // Nothing has been streamed yet, so a refused model costs one request and no user.
+    if (upstream.ok || last || !UNUSABLE.has(upstream.status)) break;
+    await upstream.body?.cancel();
   }
+  if (!upstream) return refuse(env, 502, 'The coach could not be reached.');
 
   // The body is the provider's, untouched: the browser reads the same SSE it would
   // have read directly. Only the CORS headers are added.
@@ -158,6 +192,9 @@ export async function handle(request: Request, env: Env): Promise<Response> {
     headers: {
       'content-type': upstream.headers.get('content-type') ?? 'text/event-stream',
       'cache-control': 'no-store',
+      // Which copy answered. The provider labels a free reply with the paid model's id,
+      // so the only honest record of what was actually spent is this.
+      'x-wc-model': used.model,
       ...cors(env, origin),
     },
   });
