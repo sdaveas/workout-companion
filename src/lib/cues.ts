@@ -22,7 +22,9 @@ function context(): AudioContext | null {
   audio ??= new AudioContext();
   // iOS hands back a suspended context until a gesture has happened; the listener
   // below runs on the first tap anywhere, which is always before the first cue.
-  if (audio.state === 'suspended') void audio.resume().catch(() => undefined);
+  // `suspended` is the desktop state; iOS parks the context as `interrupted` after a
+  // call or another app takes the audio session, and only resume() gives it back.
+  if (audio.state !== 'running') void audio.resume().catch(() => undefined);
   return audio;
 }
 
@@ -34,6 +36,13 @@ if (typeof window !== 'undefined') {
     context();
   };
   window.addEventListener('pointerdown', unlock);
+
+  // Coming back from another app is the other moment the context dies. A browser will
+  // sometimes revive it here; when it will not (iOS), the next tap does, through
+  // `unlock` above.
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' && audio) context();
+  });
 }
 
 function blip(ac: AudioContext, freq: number, start: number, dur: number) {
@@ -74,11 +83,21 @@ const BUZZ: Record<Cue, number | number[]> = {
   end: [200, 100, 200],
 };
 
+function play(ac: AudioContext, kind: Cue) {
+  const at = ac.currentTime;
+  for (const [freq, offset, dur] of TONES[kind]) blip(ac, freq, at + offset, dur);
+}
+
 function tone(kind: Cue) {
   const ac = context();
   if (!ac) return;
-  const at = ac.currentTime;
-  for (const [freq, offset, dur] of TONES[kind]) blip(ac, freq, at + offset, dur);
+  if (ac.state === 'running') {
+    play(ac, kind);
+    return;
+  }
+  // Scheduling into a context that is still resuming writes notes onto a clock that
+  // is not advancing yet, and they never sound. Wait for the resume, then play.
+  void ac.resume().then(() => play(ac, kind)).catch(() => undefined);
 }
 
 function buzz(kind: Cue) {

@@ -76,6 +76,20 @@ describe('cue', () => {
     expect(ctx.resumed).toBe(2);
   });
 
+  it('plays after coming back from another app, not only before leaving', async () => {
+    const cue = await load();
+    // iOS parks the context as `interrupted`; the name does not matter, only that it
+    // is not running when the cue arrives.
+    ctx.state = 'interrupted';
+    cue('set');
+    // Nothing scheduled yet: writing into a context that is still resuming is silent.
+    expect(ctx.oscillators.length).toBe(0);
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(ctx.oscillators.length).toBe(1);
+    expect(ctx.resumed).toBeGreaterThan(0);
+  });
+
   it('counts down: two notes at ten, one per second at three, two and one', async () => {
     const cue = await load();
     cue('ten');
