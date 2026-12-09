@@ -1,5 +1,11 @@
 # Buzz while the phone is in another app
 
+**Decision (2026-12-09): not building this.** The app stays a web app — no Worker, no native
+wrapper, no paid signing. The doc stays so a later session does not re-propose it. What that
+costs: no buzz while another app is in front, nothing at all on the silent switch, no clock
+outside the app. What is left in the app: the on-screen clock, the wake lock that keeps it
+lit, and cues that resume on the next tap.
+
 ## Problem
 
 The rest cue (`src/lib/cues.ts` → `navigator.vibrate` + WebAudio) fires from a page timer, so it
