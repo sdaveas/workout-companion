@@ -1,0 +1,174 @@
+import { useEffect, useRef, useState } from 'react';
+import { useAuth } from '../../hooks/useAuth';
+import { useSync } from '../../hooks/useSync';
+import { renderGoogleButton } from '../../lib/googleId';
+import { signInWithIdToken } from '../../lib/supabase';
+import { formatAgo } from '../../lib/format';
+
+/**
+ * Who you are, in the same shape as the Data sheet: sign-in is a door you may ignore.
+ * Nothing here asks on its own — the sheet only exists because you opened it, and a
+ * signed-out app never talks to the server (C8).
+ */
+export function AccountSheet({ onClose }: { onClose: () => void }) {
+  const { user, loading, signIn, signOut } = useAuth();
+  // The sheet subscribes to the same engine the app mounts; opening it costs one
+  // debounced pass at worst, and its state is the module's single copy.
+  const { status: syncStatus, lastSyncedAt, error: syncError, syncNow } = useSync();
+  const [busy, setBusy] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [gsiReady, setGsiReady] = useState(false);
+  const sheet = useRef<HTMLDialogElement>(null);
+  const googleButton = useRef<HTMLDivElement>(null);
+
+  const syncLabel =
+    syncStatus === 'syncing'
+      ? 'Syncing…'
+      : syncStatus === 'offline'
+        ? 'Offline'
+        : syncStatus === 'failed'
+          ? `Sync failed: ${syncError ?? 'unknown error'}`
+          : lastSyncedAt !== null
+            ? `Synced ${formatAgo(lastSyncedAt, Date.now())}`
+            : 'Not synced yet';
+
+  // Same native modal as the other sheets; the parent unmounts it on close, so the
+  // opener is remembered here and focused on the way out.
+  useEffect(() => {
+    const dialog = sheet.current;
+    const opener = document.activeElement as HTMLElement | null;
+    if (!dialog) return;
+    // StrictMode runs this twice; a second showModal on an open dialog throws.
+    if (!dialog.open) dialog.showModal();
+    return () => opener?.focus();
+  }, []);
+
+  // Google's own button, because its account picker is a popup in this window — the
+  // only sign-in shape an installed iOS web app can finish. If the script cannot load
+  // (offline, blocked), the plain button below falls back to the redirect flow.
+  useEffect(() => {
+    if (loading || user) return;
+    const el = googleButton.current;
+    if (!el) return;
+    let live = true;
+    void renderGoogleButton(el, (credential) => {
+      void run('in', () => signInWithIdToken(credential));
+    })
+      .then(() => {
+        if (live) setGsiReady(true);
+      })
+      .catch(() => {
+        if (live) setGsiReady(false);
+      });
+    return () => {
+      live = false;
+    };
+  }, [loading, user]);
+
+  async function run(what: string, work: () => Promise<void>) {
+    setError(null);
+    setBusy(what);
+    try {
+      await work();
+    } catch (err) {
+      // A one-line message in the sheet, never a blocking dialog.
+      setError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  return (
+    <dialog
+      ref={sheet}
+      aria-label="Account"
+      onClose={onClose}
+      onClick={(event) => {
+        if (event.target === event.currentTarget) event.currentTarget.close();
+      }}
+      className="mx-auto mb-[max(1rem,env(safe-area-inset-bottom))] mt-auto w-[calc(100%-2.5rem)] max-w-md rounded-2xl border border-line bg-surface p-0 [&::backdrop]:bg-black/60"
+    >
+      <div className="p-4">
+        <div className="flex items-baseline justify-between">
+          <h2 className="text-label font-semibold uppercase tracking-label">Account</h2>
+          <button
+            type="button"
+            onClick={() => sheet.current?.close()}
+            className="-my-3 flex min-h-11 min-w-11 items-center justify-center py-3 text-sm text-muted"
+          >
+            Close
+          </button>
+        </div>
+
+        {loading ? (
+          <p className="mt-3 h-12 text-sm text-muted">Checking…</p>
+        ) : user ? (
+          <>
+            <div className="mt-3 flex h-14 items-center rounded-xl border border-line px-4">
+              <span className="truncate text-sm">{user.email ?? 'Signed in'}</span>
+            </div>
+            {/* Stage 3: the sync engine's own state, and one way to force a pass. */}
+            <div className="mt-2 flex h-14 items-center justify-between gap-3 rounded-xl border border-line px-4">
+              <span
+                title={syncError ?? undefined}
+                className={`truncate text-sm ${syncStatus === 'failed' ? 'text-danger' : 'text-muted'}`}
+              >
+                {syncLabel}
+              </span>
+              <button
+                type="button"
+                disabled={syncStatus === 'syncing'}
+                onClick={() => void syncNow()}
+                className="-my-3 shrink-0 py-3 text-sm text-accent disabled:opacity-40"
+              >
+                Sync now
+              </button>
+            </div>
+            <button
+              type="button"
+              disabled={busy !== null}
+              onClick={() => void run('out', signOut)}
+              className="mt-3 h-12 w-full rounded-xl border border-line text-sm disabled:opacity-40"
+            >
+              {busy === 'out' ? 'Signing out…' : 'Sign out'}
+            </button>
+            {/* C2: the session renews itself, so a cold start is still signed in. */}
+            <p className="mt-3 text-xs text-muted">
+              Signed in once, this device stays signed in: the app renews the session itself and
+              syncs when it opens, with no tap.
+            </p>
+          </>
+        ) : (
+          <>
+            <div
+              ref={googleButton}
+              className={`mt-3 flex h-12 justify-center overflow-hidden ${gsiReady ? '' : 'hidden'}`}
+            />
+            {!gsiReady && (
+              <button
+                type="button"
+                disabled={busy !== null}
+                onClick={() => void run('in', signIn)}
+                className="mt-3 h-12 w-full rounded-xl bg-accent text-sm font-semibold text-ink disabled:opacity-40"
+              >
+                {busy === 'in' ? 'Opening Google…' : 'Continue with Google'}
+              </button>
+            )}
+            <p className="mt-3 text-xs text-muted">
+              Sync is optional. Nothing leaves this device until you sign in.
+            </p>
+          </>
+        )}
+
+        {error && (
+          <p
+            role="alert"
+            className="mt-3 rounded-xl border border-danger/50 px-3 py-2 text-sm text-danger"
+          >
+            {error}
+          </p>
+        )}
+      </div>
+    </dialog>
+  );
+}

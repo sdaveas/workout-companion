@@ -115,7 +115,10 @@ describe('share link', () => {
 
   it('carries a preview version so a changed card is re-fetched', async () => {
     const url = shareUrl(await encodeProgram(program), 'https://example.com/app/');
-    expect(url.startsWith('https://example.com/app/?v=8&d=')).toBe(true);
+    expect(url.startsWith('https://example.com/app/share/')).toBe(true);
+    expect(url.endsWith('?v=8')).toBe(true);
+    // The payload is the path, so a chat that scrapes the URL keeps the workout.
+    expect(payloadFromUrl(url)).not.toBeNull();
   });
 
   it('keeps a realistic program link short', async () => {

@@ -8,10 +8,12 @@ import './index.css';
 
 parkSharedText();
 
-// A chat that opens its preview card to the scraped URL drops the `#`, so the payload
-// travels in the query string. Put it back where the router looks before the app starts.
+// A chat that opens its preview card to the scraped URL drops the `#`, so older links
+// carry the payload in the query string. Put it back where the router looks before the
+// app starts. A `/share/<payload>` path needs no move: the router reads it directly.
 const carried = payloadFromUrl(location.href);
-if (carried && !location.hash.startsWith(SHARE_PATH + carried)) {
+const inSharePath = /\/share\/[A-Za-z0-9_-]+/.test(location.pathname);
+if (carried && !inSharePath && !location.hash.startsWith(SHARE_PATH + carried)) {
   history.replaceState(null, '', location.pathname + SHARE_PATH + carried);
 }
 

@@ -517,15 +517,17 @@ export async function decodeProgram(payload: string): Promise<ParseResult> {
 export const SHARE_VERSION = 8;
 
 /**
- * The payload rides in the query string, not the fragment. A chat that opens its
- * preview card to the scraped URL drops the `#`, and with it the whole workout;
- * a query survives that trip, and the app moves it into the hash on boot.
+ * The payload rides in the path, `/share/<payload>`. A chat that opens its preview
+ * card to the scraped URL keeps a path; it drops the `#`, and with it the whole
+ * workout. `?v=` still rides along: chat clients cache an unfurl per URL, and a
+ * changed card needs a changed URL.
  */
 export function shareUrl(payload: string, base = location.origin + location.pathname): string {
-  return `${base}?v=${SHARE_VERSION}&d=${payload}`;
+  const root = base.endsWith('/') ? base : base + '/';
+  return `${root}share/${payload}?v=${SHARE_VERSION}`;
 }
 
-/** The payload from a share URL — ours in the query, an older one in the fragment. */
+/** The payload from a share URL — ours in the path, an older one in query or fragment. */
 export function payloadFromUrl(url: string): string | null {
   let parsed: URL;
   try {
@@ -533,6 +535,8 @@ export function payloadFromUrl(url: string): string | null {
   } catch {
     return null;
   }
+  const inPath = parsed.pathname.match(/\/share\/([A-Za-z0-9_-]+)/);
+  if (inPath) return inPath[1];
   const inQuery = parsed.searchParams.get('d');
   if (inQuery && /^[A-Za-z0-9_-]+$/.test(inQuery)) return inQuery;
   const inHash = parsed.hash.match(/#\/add\/([A-Za-z0-9_-]+)/);

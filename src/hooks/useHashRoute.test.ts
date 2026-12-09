@@ -20,4 +20,15 @@ describe('hash routes', () => {
     const json = '{"name":"Day","exercises":[]}';
     expect(parseHash(`#/p/${json}`)).toEqual({ name: 'p', param: json, rest: [] });
   });
+
+  it('reads a /share/<payload> path onto the same screen as the hash form', () => {
+    const add = { name: 'add', param: 'abc123', rest: [] };
+    expect(parseHash('', '/share/abc123')).toEqual(add);
+    expect(parseHash('', '/workout/share/abc123/')).toEqual(add);
+    expect(parseHash('#/share/abc123')).toEqual(add);
+  });
+
+  it('sends an unknown path home', () => {
+    expect(parseHash('', '/nope/abc123')).toEqual({ name: 'home', param: null, rest: [] });
+  });
 });

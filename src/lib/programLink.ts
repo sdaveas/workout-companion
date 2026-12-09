@@ -14,9 +14,13 @@ export function decodeLinkPayload(param: string): string {
 }
 
 /**
- * The `#/add/…` hash of a friend's share link inside pasted text, or null. Pasting
- * the link in the app opens it there, in the app's own storage.
+ * The hash of a friend's share link inside pasted text, or null. Pasting the link in
+ * the app opens it there, in the app's own storage. New links put the payload in a
+ * `/share/<payload>` path; the result is always the hash form the router reads.
  */
 export function addLinkHash(text: string): string | null {
-  return text.match(/#\/add\/[\w-]+/)?.[0] ?? null;
+  const hash = text.match(/#\/add\/[\w-]+/)?.[0];
+  if (hash) return hash;
+  const path = text.match(/\/share\/([\w-]+)/)?.[1];
+  return path ? `#/add/${path}` : null;
 }

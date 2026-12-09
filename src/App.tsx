@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { useHashRoute } from './hooks/useHashRoute';
+import { useSync } from './hooks/useSync';
 import { ActiveWorkout } from './screens/ActiveWorkout';
 import { AddShared } from './screens/AddShared';
 import { Coach } from './screens/Coach';
@@ -30,6 +31,9 @@ const KNOWN = new Set([
 
 export function App() {
   const route = useHashRoute();
+  // Mounted once for the app's life: sync runs on open, on focus, on return, and when
+  // a session is saved. Signed out it does nothing (C8).
+  useSync();
   const load = usePrograms((s) => s.load);
   const recover = useSession((s) => s.recover);
   const restoring = useSession((s) => s.restoring);

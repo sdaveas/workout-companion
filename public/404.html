@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Workout Companion</title>
+    <!--
+      GitHub Pages answers an unknown path with this file and a 404 status. The app is a
+      hash router, so `/share/<payload>` becomes `/#/share/<payload>` and the browser
+      replaces the address. Anything else goes to the site root. Both targets have a
+      hash, so neither can land back here: no loop. Dependency-free on purpose.
+    -->
+    <script>
+      (function () {
+        var match = location.pathname.match(/^(.*)\/share\/([A-Za-z0-9_-]+)\/?$/);
+        // The prefix keeps a project site working: /<repo>/share/x stays under /<repo>/.
+        location.replace(match ? match[1] + '/#/share/' + match[2] : '/');
+      })();
+    </script>
+  </head>
+  <body>
+    <p>Opening Workout Companion…</p>
+    <p><a href="/">Continue</a></p>
+  </body>
+</html>

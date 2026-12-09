@@ -12,10 +12,11 @@ import { Banner } from '../components/ui/Banner';
 import { Button } from '../components/ui/Button';
 import { InstallHint } from '../components/ui/InstallHint';
 import { ScreenHeader } from '../components/ui/ScreenHeader';
-import { DataIcon } from '../components/ui/icons';
+import { DataIcon, UserIcon } from '../components/ui/icons';
 import { ActivityGrid } from '../components/ui/ActivityGrid';
 import { SessionRow } from '../components/ui/SessionRow';
 import { TransferSheet } from '../components/ui/TransferSheet';
+import { AccountSheet } from '../components/ui/AccountSheet';
 import { MoveBanner } from '../components/ui/MoveBanner';
 
 
@@ -35,6 +36,8 @@ export function Home() {
   const [starting, setStarting] = useState<string | null>(null);
   const [loaded, setLoaded] = useState(false);
   const [sheet, setSheet] = useState<'import' | 'export' | null>(null);
+  /** The account sheet is its own switch: Data and Account are siblings in the header. */
+  const [account, setAccount] = useState(false);
   /** A day picked on the grid; null means the last session's day. */
   const [picked, setPicked] = useState<number | null>(null);
   const now = useNow(60_000);
@@ -130,15 +133,27 @@ export function Home() {
           </div>
         }
         actions={
-          <button
-            type="button"
-            aria-haspopup="dialog"
-            onClick={() => setSheet('import')}
-            aria-label="Data"
-            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-line text-muted"
-          >
-            <DataIcon />
-          </button>
+          <>
+            {/* Sync is optional, so its door is a plain sibling of Data, not an ask. */}
+            <button
+              type="button"
+              aria-haspopup="dialog"
+              onClick={() => setAccount(true)}
+              aria-label="Account"
+              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-line text-muted"
+            >
+              <UserIcon />
+            </button>
+            <button
+              type="button"
+              aria-haspopup="dialog"
+              onClick={() => setSheet('import')}
+              aria-label="Data"
+              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-line text-muted"
+            >
+              <DataIcon />
+            </button>
+          </>
         }
       />
 
@@ -252,6 +267,7 @@ export function Home() {
       <InstallHint />
 
       {sheet && <TransferSheet mode={sheet} now={now} onClose={() => setSheet(null)} />}
+      {account && <AccountSheet onClose={() => setAccount(false)} />}
     </main>
   );
 }

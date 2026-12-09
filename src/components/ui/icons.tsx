@@ -39,6 +39,25 @@ export function DataIcon({ className = 'h-5 w-5' }: { className?: string }) {
   );
 }
 
+/** Account: who the data would sync as. A single head-and-shoulders, the usual glyph. */
+export function UserIcon({ className = 'h-5 w-5' }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.7"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden
+      className={className}
+    >
+      <circle cx="12" cy="8" r="4" />
+      <path d="M4 21c0-4 3.58-6 8-6s8 2 8 6" />
+    </svg>
+  );
+}
+
 export function ShareIcon({ className = 'h-5 w-5' }: { className?: string }) {
   return (
     <svg

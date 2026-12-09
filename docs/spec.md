@@ -252,8 +252,11 @@ on iPhone; engine tests pass.
 Accounts, AI coaching, natural-language input, nutrition, social, sharing, Apple Watch,
 wearables, auto exercise recognition, video recording, payments.
 
-(Cloud sync shipped after 1.0 as an optional replica in the user's own Google Drive —
-no account of ours, no server. See `docs/designs/google-drive-sync.md`.)
+(Cloud sync shipped after 1.0 as an optional replica: sign in with Google and programs
+and sessions appear on every device, in a Supabase project where each row is readable
+only by its owner. Signed out, the app is what it always was — no prompt, no request,
+no account. See `docs/designs/sync/00-mission.md`; the earlier Drive replica is
+`docs/designs/google-drive-sync.md`.)
 
 ## 16. Fixture — Workout B, Full Body
 

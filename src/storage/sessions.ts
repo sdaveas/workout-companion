@@ -68,6 +68,15 @@ export function saveSession(state: WorkoutState): Promise<void> {
         await db.settings.put({ key: 'activeSessionId', value: row.id });
       }
     });
+
+    // The one place a finished session is written. Sync listens for this and debounces,
+    // so the row leaves for the other device without the user pressing anything (C3).
+    if (
+      (state.status === 'completed' || state.status === 'abandoned') &&
+      typeof window !== 'undefined'
+    ) {
+      window.dispatchEvent(new Event('wc:session-saved'));
+    }
   });
 }
 
