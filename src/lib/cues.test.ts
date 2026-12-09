@@ -2,12 +2,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 class FakeAudioContext {
-  state = 'running';
+  state: string = 'running';
   currentTime = 0;
   destination = {};
   oscillators: number[] = [];
   resumed = 0;
-  suspended = 0;
   createOscillator() {
     this.oscillators.push(1);
     return {
@@ -29,22 +28,32 @@ class FakeAudioContext {
     this.state = 'running';
     return Promise.resolve();
   }
-  suspend() {
-    this.suspended++;
-    this.state = 'suspended';
+  close() {
+    this.state = 'closed';
     return Promise.resolve();
   }
 }
 
 let vibrate: ReturnType<typeof vi.fn>;
-let ctx: FakeAudioContext;
+/** Every context the module has made, oldest first. A dead one is replaced, not fixed. */
+let made: FakeAudioContext[];
+
+/** Each import subscribes listeners; a fresh document per test keeps them apart. */
+const baseDocument = document;
+
+const latest = () => made[made.length - 1];
+const notes = () => made.reduce((n, c) => n + c.oscillators.length, 0);
+const resumes = () => made.reduce((n, c) => n + c.resumed, 0);
 
 beforeEach(() => {
   localStorage.clear();
   vibrate = vi.fn();
   Object.defineProperty(navigator, 'vibrate', { value: vibrate, configurable: true });
-  ctx = new FakeAudioContext();
+  made = [];
+  vi.stubGlobal('document', baseDocument.implementation.createHTMLDocument(''));
   vi.stubGlobal('AudioContext', function () {
+    const ctx = new FakeAudioContext();
+    made.push(ctx);
     return ctx;
   });
   vi.resetModules();
@@ -67,7 +76,7 @@ describe('cue', () => {
     const cue = await load();
     cue('set');
     expect(vibrate).toHaveBeenCalledWith(120);
-    expect(ctx.oscillators.length).toBe(1);
+    expect(notes()).toBe(1);
   });
 
   it('plays a forced cue even with both switches off', async () => {
@@ -75,65 +84,63 @@ describe('cue', () => {
     localStorage.setItem('wc:sound', '0');
     localStorage.setItem('wc:vibrate', '0');
     cue('set', true);
-    expect(ctx.oscillators.length).toBe(1);
+    expect(notes()).toBe(1);
     expect(vibrate).toHaveBeenCalledWith(120);
   });
 
-  it('revives a suspended context on later taps, not only the first', async () => {
-    await load();
-    ctx.state = 'suspended';
-    window.dispatchEvent(new Event('pointerdown'));
-    await vi.waitFor(() => expect(ctx.resumed).toBe(1));
-    // Suspended again by another app taking the session: the next tap must fix it too.
-    ctx.state = 'suspended';
-    window.dispatchEvent(new Event('pointerdown'));
-    await vi.waitFor(() => expect(ctx.resumed).toBe(2));
-  });
-
-  it('plays after coming back from another app, not only before leaving', async () => {
-    const cue = await load();
-    // iOS parks the context as `interrupted`; the name does not matter, only that it
-    // is not running when the cue arrives.
-    ctx.state = 'interrupted';
-    cue('set');
-    // Nothing scheduled yet: a note written into a dead context is silent and gone.
-    expect(ctx.oscillators.length).toBe(0);
-    await vi.waitFor(() => expect(ctx.oscillators.length).toBe(1));
-    expect(ctx.resumed).toBeGreaterThan(0);
-  });
-
-  it('recovers a context that claims to be running but whose clock has stopped', async () => {
+  it('replaces a context iOS left interrupted instead of trying to revive it', async () => {
     const cue = await load();
     cue('set');
-    ctx.currentTime = 12;
+    const dead = latest();
+    dead.state = 'interrupted';
+    cue('set');
+    // A fresh context, made in the same call, is the only recovery that works.
+    expect(made.length).toBe(2);
+    expect(dead.state).toBe('closed');
+    expect(notes()).toBe(2);
+  });
+
+  it('replaces a context that claims to be running while its clock is stopped', async () => {
+    const cue = await load();
+    cue('set');
+    const dead = latest();
+    dead.currentTime = 12;
     visibility('hidden');
-    // Away for a while, and the clock did not move: the context is dead even though
-    // its state says otherwise, and only a suspend/resume cycle revives it.
-    ctx.currentTime = 12;
+    // Away, and the clock never moved: dead even though its state says running.
     visibility('visible');
-    await vi.waitFor(() => expect(ctx.suspended).toBe(1));
-    await vi.waitFor(() => expect(ctx.resumed).toBe(1));
+    expect(made.length).toBe(2);
+    expect(dead.state).toBe('closed');
   });
 
   it('leaves a context that kept its clock running alone', async () => {
     const cue = await load();
     cue('set');
-    ctx.currentTime = 12;
+    latest().currentTime = 12;
     visibility('hidden');
-    ctx.currentTime = 30;
+    latest().currentTime = 30;
     visibility('visible');
-    expect(ctx.suspended).toBe(0);
-    expect(ctx.resumed).toBe(0);
+    expect(made.length).toBe(1);
+    expect(latest().state).toBe('running');
+  });
+
+  it('resumes a context that was made before any tap', async () => {
+    const cue = await load();
+    cue('set');
+    latest().state = 'suspended';
+    cue('set');
+    await vi.waitFor(() => expect(resumes()).toBe(1));
+    expect(notes()).toBe(2);
+    expect(made.length).toBe(1);
   });
 
   it('counts down: two notes at ten, one per second at three, two and one', async () => {
     const cue = await load();
     cue('ten');
-    expect(ctx.oscillators.length).toBe(2);
+    expect(notes()).toBe(2);
     cue('tick');
     cue('tick');
     cue('tick');
-    expect(ctx.oscillators.length).toBe(5);
+    expect(notes()).toBe(5);
     expect(vibrate).toHaveBeenLastCalledWith(60);
   });
 
@@ -141,7 +148,7 @@ describe('cue', () => {
     const cue = await load();
     cue('end');
     expect(vibrate).toHaveBeenCalledWith([200, 100, 200]);
-    expect(ctx.oscillators.length).toBe(2);
+    expect(notes()).toBe(2);
   });
 
   it('honours each switch on its own', async () => {
@@ -150,10 +157,10 @@ describe('cue', () => {
 
     cue('set');
     expect(vibrate).not.toHaveBeenCalled();
-    expect(ctx.oscillators.length).toBe(1);
+    expect(notes()).toBe(1);
 
     localStorage.setItem('wc:sound', '0');
     cue('set');
-    expect(ctx.oscillators.length).toBe(1);
+    expect(notes()).toBe(1);
   });
 });
