@@ -13,7 +13,10 @@ const fake = vi.hoisted(() => ({
   client: null as unknown,
   session: { user: { id: 'u1' } } as unknown,
   remote: { programs: [] as unknown[], sessions: [] as unknown[] } as Record<string, unknown[]>,
+  deletes: [] as unknown[],
   upserts: [] as Array<{ table: string; rows: Array<Record<string, unknown>> }>,
+  deleteInserts: [] as Array<Array<Record<string, unknown>>>,
+  deleteRemovals: [] as Array<{ table: string; ids: unknown[] }>,
   selects: 0,
 }));
 
@@ -25,6 +28,7 @@ vi.mock('../lib/supabase', () => ({
 
 import { db } from '../storage/db';
 import type { Program } from '../engine/types';
+import { deleteProgram, saveProgram } from '../storage/programs';
 import { sync, getLastSync } from './sync';
 
 function buildClient() {
@@ -34,12 +38,26 @@ function buildClient() {
       return {
         select: async () => {
           fake.selects += 1;
+          if (table === 'deletes') return { data: fake.deletes, error: null };
           return { data: fake.remote[table] ?? [], error: null };
         },
         upsert: async (rows: Array<Record<string, unknown>>) => {
-          fake.upserts.push({ table, rows });
+          if (table === 'deletes') fake.deleteInserts.push(rows);
+          else fake.upserts.push({ table, rows });
           return { error: null };
         },
+        delete: () => ({
+          in: async (_idColumn: string, ids: unknown[]) => {
+            fake.deleteRemovals.push({ table, ids });
+            return { error: null };
+          },
+          eq: (_column: string, _value: unknown) => ({
+            in: async (_idColumn: string, ids: unknown[]) => {
+              fake.deleteRemovals.push({ table, ids });
+              return { error: null };
+            },
+          }),
+        }),
       };
     },
   } as unknown as SupabaseClient;
@@ -93,11 +111,15 @@ beforeEach(async () => {
   fake.client = buildClient();
   fake.session = { user: { id: 'u1' } };
   fake.remote = { programs: [], sessions: [] };
+  fake.deletes = [];
   fake.upserts = [];
+  fake.deleteInserts = [];
+  fake.deleteRemovals = [];
   fake.selects = 0;
-  await db.transaction('rw', db.programs, db.sessions, async () => {
+  await db.transaction('rw', db.programs, db.sessions, db.deletes, async () => {
     await db.programs.clear();
     await db.sessions.clear();
+    await db.deletes.clear();
   });
   // The base map is what decides "changed", so no test starts holding another's.
   localStorage.removeItem('wc-sync-base');
@@ -128,7 +150,7 @@ describe('sync', () => {
     const row = sessionRow('remote-1', { programName: 'Pull' });
     fake.remote.sessions = [{ id: row.id, started_at: row.startedAt, data: reorder(row) }];
 
-    expect(await sync()).toEqual({ status: 'ok', pushed: 0, pulled: 1 });
+    expect(await sync()).toEqual({ status: 'ok', pushed: 0, pulled: 1, deleted: 0 });
 
     const stored = await db.sessions.get('remote-1');
     expect(stored?.programName).toBe('Pull');
@@ -142,7 +164,7 @@ describe('sync', () => {
     await db.sessions.put(row);
     fake.remote.sessions = [{ id: row.id, started_at: row.startedAt, data: reorder(row) }];
 
-    expect(await sync()).toEqual({ status: 'ok', pushed: 0, pulled: 0 });
+    expect(await sync()).toEqual({ status: 'ok', pushed: 0, pulled: 0, deleted: 0 });
     expect(fake.upserts).toHaveLength(0);
   });
 
@@ -151,7 +173,7 @@ describe('sync', () => {
     fake.remote.sessions = [{ id: 'diff-1', started_at: 1_000, data: sessionRow('diff-1') }];
 
     const result = await sync();
-    expect(result).toEqual({ status: 'ok', pushed: 1, pulled: 0 });
+    expect(result).toEqual({ status: 'ok', pushed: 1, pulled: 0, deleted: 0 });
 
     expect(fake.upserts).toHaveLength(1);
     const [upsert] = fake.upserts;
@@ -181,7 +203,7 @@ describe('sync', () => {
 
     // The phone renamed the program; this device still holds what the base recorded.
     fake.remote.programs = [{ id: 'p1', name: 'Renamed', data: reorder(program('Renamed')) }];
-    expect(await sync()).toEqual({ status: 'ok', pushed: 0, pulled: 1 });
+    expect(await sync()).toEqual({ status: 'ok', pushed: 0, pulled: 1, deleted: 0 });
 
     expect((await db.programs.get('p1'))?.name).toBe('Renamed');
     expect(fake.upserts).toHaveLength(0);
@@ -191,7 +213,7 @@ describe('sync', () => {
     await givenBothSidesHave('Old');
 
     await db.programs.put(program('Mine'));
-    expect(await sync()).toEqual({ status: 'ok', pushed: 1, pulled: 0 });
+    expect(await sync()).toEqual({ status: 'ok', pushed: 1, pulled: 0, deleted: 0 });
 
     expect(fake.upserts).toHaveLength(1);
     expect(fake.upserts[0].rows[0].name).toBe('Mine');
@@ -200,7 +222,7 @@ describe('sync', () => {
     // Second pass: the base now matches, so the row is not rewritten again.
     fake.remote.programs = [{ id: 'p1', name: 'Mine', data: reorder(program('Mine')) }];
     fake.upserts = [];
-    expect(await sync()).toEqual({ status: 'ok', pushed: 0, pulled: 0 });
+    expect(await sync()).toEqual({ status: 'ok', pushed: 0, pulled: 0, deleted: 0 });
     expect(fake.upserts).toHaveLength(0);
   });
 
@@ -212,10 +234,80 @@ describe('sync', () => {
 
     const result = await sync();
     expect(result.status).toBe('ok');
-    expect(result).toEqual({ status: 'ok', pushed: 1, pulled: 0 });
+    expect(result).toEqual({ status: 'ok', pushed: 1, pulled: 0, deleted: 0 });
 
     // Local is untouched; the server's version is the one the trigger archives.
     expect((await db.programs.get('p1'))?.name).toBe('Mine');
     expect(fake.upserts[0].rows[0].name).toBe('Mine');
+  });
+
+  it('leaves a tombstone on delete and never pulls the row back from the server', async () => {
+    await givenBothSidesHave('Old');
+
+    await deleteProgram('p1');
+    expect(await db.deletes.get('programs:p1')).toMatchObject({ table: 'programs', rowId: 'p1' });
+
+    // The server still holds the row; the tombstone is the reason it stays gone.
+    fake.upserts = [];
+    expect(await sync()).toEqual({ status: 'ok', pushed: 0, pulled: 0, deleted: 1 });
+
+    expect(await db.programs.get('p1')).toBeUndefined();
+    expect(fake.upserts).toHaveLength(0);
+    expect(fake.deleteInserts).toHaveLength(1);
+    expect(fake.deleteInserts[0][0]).toMatchObject({ table_name: 'programs', id: 'p1' });
+  });
+
+  it('applies a remote tombstone and pushes nothing back', async () => {
+    await db.programs.put(program('Mine'));
+    fake.remote.programs = [{ id: 'p1', name: 'Mine', data: reorder(program('Mine')) }];
+    fake.deletes = [{ table_name: 'programs', id: 'p1', deleted_at: new Date(5_000).toISOString() }];
+
+    expect(await sync()).toEqual({ status: 'ok', pushed: 0, pulled: 0, deleted: 1 });
+
+    expect(await db.programs.get('p1')).toBeUndefined();
+    expect(await db.deletes.get('programs:p1')).toMatchObject({ rowId: 'p1', deletedAt: 5_000 });
+    expect(fake.upserts).toHaveLength(0);
+    // Already on the server: not sent again.
+    expect(fake.deleteInserts).toHaveLength(0);
+  });
+
+  it('never upserts a tombstoned program, even one that also changed here', async () => {
+    await givenBothSidesHave('Old');
+
+    await db.programs.put(program('Edited here'));
+    fake.deletes = [{ table_name: 'programs', id: 'p1', deleted_at: new Date(5_000).toISOString() }];
+
+    expect(await sync()).toEqual({ status: 'ok', pushed: 0, pulled: 0, deleted: 1 });
+
+    // Delete beats the edit: the row is gone here too, and the edit never leaves.
+    expect(await db.programs.get('p1')).toBeUndefined();
+    expect(fake.upserts).toHaveLength(0);
+    expect(fake.deleteInserts).toHaveLength(0);
+  });
+
+  it('saves a deleted program again, and takes the tombstone with it', async () => {
+    await givenBothSidesHave('Old');
+    await deleteProgram('p1');
+    // The delete already reached the server; now the user changes their mind.
+    fake.deletes = [{ table_name: 'programs', id: 'p1', deleted_at: new Date(5_000).toISOString() }];
+    await saveProgram(program('Back'));
+
+    expect(await sync()).toEqual({ status: 'ok', pushed: 1, pulled: 0, deleted: 0 });
+
+    // The row leaves, the server's tombstone leaves, and the local one with it.
+    expect(fake.upserts.map((u) => u.table)).toEqual(['programs']);
+    expect(fake.deleteRemovals).toEqual([{ table: 'deletes', ids: ['p1'] }]);
+    expect(fake.deleteInserts).toHaveLength(0);
+    expect(await db.deletes.get('programs:p1')).toBeUndefined();
+    expect((await db.programs.get('p1'))?.name).toBe('Back');
+  });
+
+  it('announces every definitive write, so the app can sync without waiting', async () => {
+    const heard = vi.fn();
+    window.addEventListener('wc:data-changed', heard);
+    await saveProgram(program('Loud'));
+    await deleteProgram('p1');
+    window.removeEventListener('wc:data-changed', heard);
+    expect(heard).toHaveBeenCalledTimes(2);
   });
 });

@@ -142,25 +142,33 @@ export function AccountSheet({ onClose }: { onClose: () => void }) {
           <>
             {/* Google's own button renders inside an iframe that can come back blank when the
                 origin is not yet allowed, and a blank iframe is a dead end with no message. So
-                the plain button is always there too: one of the two always works. */}
+                there is always a second way in: loud when Google's button did not load, a quiet
+                line under it when it did. */}
             <div
               ref={googleButton}
               className={`mt-3 flex h-12 justify-center overflow-hidden ${gsiReady ? '' : 'hidden'}`}
             />
-            <button
-              type="button"
-              disabled={busy !== null}
-              onClick={() => void run('in', signIn)}
-              className={`h-12 w-full rounded-xl text-sm disabled:opacity-40 ${
-                gsiReady ? 'mt-2 border border-line' : 'mt-3 bg-accent font-semibold text-ink'
-              }`}
-            >
-              {busy === 'in'
-                ? 'Opening Google…'
-                : gsiReady
-                  ? 'Sign in another way'
-                  : 'Continue with Google'}
-            </button>
+            {gsiReady ? (
+              <p className="mt-3 text-center text-xs text-muted">
+                <button
+                  type="button"
+                  disabled={busy !== null}
+                  onClick={() => void run('in', signIn)}
+                  className="text-muted underline underline-offset-2 disabled:opacity-40"
+                >
+                  {busy === 'in' ? 'Opening…' : 'Sign in another way'}
+                </button>
+              </p>
+            ) : (
+              <button
+                type="button"
+                disabled={busy !== null}
+                onClick={() => void run('in', signIn)}
+                className="mt-3 h-12 w-full rounded-xl bg-accent text-sm font-semibold text-ink disabled:opacity-40"
+              >
+                {busy === 'in' ? 'Opening Google…' : 'Continue with Google'}
+              </button>
+            )}
             <p className="mt-3 text-xs text-muted">
               Sync is optional. Nothing leaves this device until you sign in.
             </p>

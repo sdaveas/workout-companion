@@ -1,6 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Program } from '../engine/types';
-import { db, type SessionRow } from '../storage/db';
+import { db, type DeleteRow, type SessionRow } from '../storage/db';
 import { listPrograms } from '../storage/programs';
 import { loadAllSessions } from '../storage/sessions';
 import { supabase } from './supabase';
@@ -32,10 +32,16 @@ import { supabase } from './supabase';
  * timestamp to win. Cost accepted by the mission (see Deviations in
  * docs/designs/sync/00-mission.md): only a same-row edit on both devices loses one
  * side, and the last device to push owns the server copy, not the later edit.
+ *
+ * Deletes (0002_deletes.sql) travel as tombstones, ahead of the merge: a row whose
+ * key is tombstoned on either side is never pulled, never pushed and never
+ * resurrected. Delete wins over an edit, and there is no undo across devices — a
+ * tombstone is permanent, so re-creating a deleted id here would be undone by the
+ * next pass on the other device.
  */
 
 export type SyncResult =
-  | { status: 'ok'; pushed: number; pulled: number }
+  | { status: 'ok'; pushed: number; pulled: number; deleted: number }
   | { status: 'signed-out' }
   | { status: 'offline' }
   | { status: 'failed'; error: string };
@@ -151,23 +157,133 @@ async function push(client: SupabaseClient, table: 'programs' | 'sessions', rows
   if (error) throw new Error(`${table}: ${error.message}`);
 }
 
-async function pass(client: SupabaseClient): Promise<{ pushed: number; pulled: number }> {
+interface RemoteDelete {
+  table_name: string;
+  id: string;
+  deleted_at?: string | null;
+}
+
+/** The server's tombstones. A row from another app version is dropped, not trusted. */
+async function readRemoteDeletes(client: SupabaseClient): Promise<DeleteRow[]> {
+  const { data, error } = await client.from('deletes').select('table_name,id,deleted_at');
+  if (error) throw new Error(`deletes: ${error.message}`);
+  const rows = (data ?? []) as RemoteDelete[];
+  return rows
+    .filter((row) => row.table_name === 'programs' || row.table_name === 'sessions')
+    .filter((row) => typeof row.id === 'string')
+    .map((row) => {
+      const parsed = row.deleted_at ? Date.parse(row.deleted_at) : Number.NaN;
+      return {
+        id: `${row.table_name}:${row.id}`,
+        table: row.table_name as 'programs' | 'sessions',
+        rowId: row.id,
+        deletedAt: Number.isFinite(parsed) ? parsed : Date.now(),
+      };
+    });
+}
+
+async function pushDeletes(client: SupabaseClient, rows: DeleteRow[]): Promise<void> {
+  if (rows.length === 0) return;
+  const { error } = await client
+    .from('deletes')
+    .upsert(
+      rows.map((row) => ({
+        table_name: row.table,
+        id: row.rowId,
+        deleted_at: new Date(row.deletedAt).toISOString(),
+      })),
+      { onConflict: 'user_id,table_name,id' },
+    );
+  if (error) throw new Error(`deletes: ${error.message}`);
+
+  // The tombstone is what makes the delete stick on every device; dropping the row
+  // itself keeps the replica honest, so a client that has not learned about tombstones
+  // yet (an older build) cannot pull the row back.
+  for (const table of ['programs', 'sessions'] as const) {
+    const ids = rows.filter((row) => row.table === table).map((row) => row.rowId);
+    if (ids.length === 0) continue;
+    const removed = await client.from(table).delete().in('id', ids);
+    if (removed.error) throw new Error(`${table}: ${removed.error.message}`);
+  }
+}
+
+async function pass(client: SupabaseClient): Promise<{ pushed: number; pulled: number; deleted: number }> {
   const [programs, sessions] = await Promise.all([listPrograms(), loadAllSessions()]);
   const [remotePrograms, remoteSessions] = await Promise.all([
     readRemote(client, 'programs'),
     readRemote(client, 'sessions'),
   ]);
 
+  // Tombstones first: nothing below may pull, push or resurrect a deleted row.
+  const localDeletes = await db.deletes.toArray();
+  const remoteDeletes = await readRemoteDeletes(client);
   const localPrograms = new Map(programs.map((row) => [row.id, row]));
   const localSessions = new Map(sessions.map((row) => [row.id, row]));
-
   const base = readBase();
+
+  const deleted = new Set([
+    ...localDeletes.map((row) => row.id),
+    ...remoteDeletes.map((row) => row.id),
+  ]);
+  const localDeleteKeys = new Set(localDeletes.map((row) => row.id));
+  const remoteDeleteKeys = new Set(remoteDeletes.map((row) => row.id));
+
+  // A tombstone sitting beside a live row is the one signal that the user saved this
+  // program again after deleting it: `deleteProgram` removes the row, so a row that is
+  // back means intent. That pair resurrects the id — both sides forget the delete — and
+  // unknown to the base map, so the guard needs nothing but the two sets. A tombstone
+  // with no row stays a delete (delete beats an edit, always).
+  const resurrected = new Set(
+    localDeletes
+      .filter((row) => row.table === 'programs' && localPrograms.has(row.rowId))
+      .map((row) => row.id),
+  );
+  const remoteResurrected = [...resurrected].filter((key) => remoteDeleteKeys.has(key));
+  if (remoteResurrected.length > 0) {
+    const { error } = await client
+      .from('deletes')
+      .delete()
+      .eq('table_name', 'programs')
+      .in('id', remoteResurrected.map((key) => key.slice('programs:'.length)));
+    if (error) throw new Error(`deletes: ${error.message}`);
+  }
+  for (const key of resurrected) {
+    deleted.delete(key);
+    remoteDeleteKeys.delete(key);
+  }
+
+  // Deleted on another device: record it here and drop the row it names.
+  const adoptDeletes = remoteDeletes.filter(
+    (row) => !localDeleteKeys.has(row.id) && !resurrected.has(row.id),
+  );
+  // Deleted here: tell the server, or the other device would re-push it.
+  const publishDeletes = localDeletes.filter(
+    (row) => !remoteDeleteKeys.has(row.id) && !resurrected.has(row.id),
+  );
+
+  if (adoptDeletes.length > 0) {
+    await db.transaction('rw', db.programs, db.sessions, db.deletes, async () => {
+      await db.deletes.bulkPut(adoptDeletes);
+      for (const row of adoptDeletes) {
+        if (row.table === 'programs') await db.programs.delete(row.rowId);
+        else await db.sessions.delete(row.rowId);
+      }
+    });
+  }
+
   const nextBase: Base = { programs: { ...base.programs } };
   // Programs known here and on the server: three-way merge against the base map.
   const pulledPrograms: Program[] = [];
   const pushPrograms: Program[] = [];
+  // A row that is tombstoned but still on the server came from a build that predicted
+  // tombstones (or a hand edit): drop it here, so the replica does not keep carrying it.
+  const stalePrograms: string[] = [];
 
   for (const remote of remotePrograms) {
+    if (deleted.has('programs:' + remote.id)) {
+      stalePrograms.push(remote.id);
+      continue;
+    }
     const local = localPrograms.get(remote.id);
     const remoteCanon = canonical(remote.data);
     const known = base.programs[remote.id];
@@ -204,19 +320,32 @@ async function pass(client: SupabaseClient): Promise<{ pushed: number; pulled: n
 
   // Rows only this device has: the server has never seen them.
   for (const local of programs) {
+    if (deleted.has('programs:' + local.id)) continue;
     if (!remotePrograms.some((row) => row.id === local.id)) pushPrograms.push(local);
   }
 
   // Sessions are immutable after `finishedAt` and there is no base for them: a row
   // this device has never seen is the only thing that can arrive here.
   const pulledSessions = remoteSessions
+    .filter((row) => !deleted.has('sessions:' + row.id))
     .filter((row) => !localSessions.has(row.id))
     .map((row) => asSession(row.data))
     .filter((row): row is SessionRow => row !== null);
   const pushSessions = sessions.filter((row) => {
+    if (deleted.has('sessions:' + row.id)) return false;
     const remote = remoteSessions.find((r) => r.id === row.id);
     return !remote || canonical(remote.data) !== canonical(row);
   });
+
+  await pushDeletes(client, publishDeletes);
+
+  if (stalePrograms.length > 0) {
+    const { error } = await client.from('programs').delete().in('id', stalePrograms);
+    if (error) throw new Error(`programs: ${error.message}`);
+  }
+
+  const adoptedProgramDeletes = adoptDeletes.some((row) => row.table === 'programs');
+  const adoptedSessionDeletes = adoptDeletes.some((row) => row.table === 'sessions');
 
   if (pulledPrograms.length > 0 || pulledSessions.length > 0) {
     await db.transaction('rw', db.programs, db.sessions, async () => {
@@ -225,16 +354,18 @@ async function pass(client: SupabaseClient): Promise<{ pushed: number; pulled: n
     });
     // The server's version is now what this device has seen.
     writeBase(nextBase);
-    // The screens read the stores, not Dexie, so they are reloaded before the caller
-    // returns: that is what makes a session from the phone show up on this open (C3).
-    if (pulledPrograms.length > 0) {
-      const { usePrograms } = await import('../store/programsStore');
-      await usePrograms.getState().load();
-    }
-    if (pulledSessions.length > 0) {
-      const { useSession } = await import('../store/sessionStore');
-      await useSession.getState().loadHistory();
-    }
+  }
+
+  // The screens read the stores, not Dexie, so they are reloaded before the caller
+  // returns: that is what makes a session from the phone show up on this open (C3),
+  // and what makes a row deleted on the phone leave this screen.
+  if (pulledPrograms.length > 0 || adoptedProgramDeletes) {
+    const { usePrograms } = await import('../store/programsStore');
+    await usePrograms.getState().load();
+  }
+  if (pulledSessions.length > 0 || adoptedSessionDeletes) {
+    const { useSession } = await import('../store/sessionStore');
+    await useSession.getState().loadHistory();
   }
 
   if (pushPrograms.length > 0) {
@@ -243,11 +374,21 @@ async function pass(client: SupabaseClient): Promise<{ pushed: number; pulled: n
     // server when it did not, or the next pass would pull the old copy over it.
     for (const row of pushPrograms) nextBase.programs[row.id] = canonical(row);
     writeBase(nextBase);
+    // A resurrected id is settled once its row is on the server: the tombstone has done
+    // its job and would otherwise undo the save again on the pass after this one.
+    const settled = [...resurrected].filter((key) =>
+      pushPrograms.some((row) => 'programs:' + row.id === key),
+    );
+    if (settled.length > 0) await db.deletes.bulkDelete(settled);
   }
 
   await push(client, 'sessions', pushSessions);
 
-  return { pushed: pushPrograms.length + pushSessions.length, pulled: pulledPrograms.length + pulledSessions.length };
+  return {
+    pushed: pushPrograms.length + pushSessions.length,
+    pulled: pulledPrograms.length + pulledSessions.length,
+    deleted: adoptDeletes.length + publishDeletes.length,
+  };
 }
 
 async function runOnce(): Promise<SyncResult> {
@@ -265,9 +406,9 @@ async function runOnce(): Promise<SyncResult> {
     if (!data.session?.user) return { status: 'signed-out' };
 
     setState({ status: 'syncing', error: null });
-    const { pushed, pulled } = await pass(client);
+    const { pushed, pulled, deleted } = await pass(client);
     setState({ status: 'ok', lastSyncedAt: Date.now(), error: null });
-    return { status: 'ok', pushed, pulled };
+    return { status: 'ok', pushed, pulled, deleted };
   } catch (err) {
     // A one-line message for the sheet; the caller is never given a throw.
     const error = err instanceof Error ? err.message : String(err);

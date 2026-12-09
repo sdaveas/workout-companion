@@ -29,16 +29,23 @@ export function useSync(): SyncState & { syncNow: () => Promise<void> } {
     // A finished session is already written; the debounce turns a burst of writes
     // into one pass. Same event the account sheet's "Sync now" bypasses.
     const onSaved = () => scheduleSync();
+    // A definitive change — a program created, renamed, imported or deleted — starts
+    // a pass at once instead of waiting out the debounce: it is the one kind of change
+    // the other device is waiting for, and `sync()` already coalesces overlapping
+    // passes, so a burst still costs at most one extra pass.
+    const onChanged = () => void sync();
 
     document.addEventListener('visibilitychange', onVisible);
     window.addEventListener('focus', onFocus);
     window.addEventListener('wc:session-saved', onSaved);
+    window.addEventListener('wc:data-changed', onChanged);
     return () => {
       off();
       stopAuth();
       document.removeEventListener('visibilitychange', onVisible);
       window.removeEventListener('focus', onFocus);
       window.removeEventListener('wc:session-saved', onSaved);
+      window.removeEventListener('wc:data-changed', onChanged);
     };
   }, []);
 

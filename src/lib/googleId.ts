@@ -103,10 +103,12 @@ export async function renderGoogleButton(
   id.disableAutoSelect();
   id.renderButton(el, {
     type: 'standard',
-    theme: 'outline',
+    // The sheet is dark; Google's white button reads as a foreign card dropped into it.
+    theme: 'filled_black',
     size: 'large',
     shape: 'rectangular',
     text: 'continue_with',
-    width: Math.min(320, el.clientWidth || 320),
+    // Match the sheet's full-width controls rather than a floating 320px chip.
+    width: Math.min(400, el.clientWidth || 400),
   });
 }

@@ -104,8 +104,9 @@ export function countSessions(): Promise<number> {
  * Pointers that named it are cleared too, so the app cannot resume a session that is gone.
  */
 export async function deleteSession(id: string): Promise<void> {
-  await db.transaction('rw', db.sessions, db.settings, async () => {
+  await db.transaction('rw', db.sessions, db.settings, db.deletes, async () => {
     await db.sessions.delete(id);
+    await db.deletes.put({ id: 'sessions:' + id, table: 'sessions', rowId: id, deletedAt: Date.now() });
     for (const key of ['activeSessionId', 'lastSessionId'] as const) {
       const row = await db.settings.get(key);
       if (row?.value === id) await db.settings.delete(key);
@@ -118,6 +119,7 @@ export async function deleteSession(id: string): Promise<void> {
       // Private mode: nothing mirrored.
     }
   }
+  if (typeof window !== 'undefined') window.dispatchEvent(new Event('wc:data-changed'));
 }
 
 export async function getActiveSessionId(): Promise<string | null> {
