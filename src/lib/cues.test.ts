@@ -7,6 +7,7 @@ class FakeAudioContext {
   destination = {};
   oscillators: number[] = [];
   resumed = 0;
+  suspended = 0;
   createOscillator() {
     this.oscillators.push(1);
     return {
@@ -25,6 +26,12 @@ class FakeAudioContext {
   }
   resume() {
     this.resumed++;
+    this.state = 'running';
+    return Promise.resolve();
+  }
+  suspend() {
+    this.suspended++;
+    this.state = 'suspended';
     return Promise.resolve();
   }
 }
@@ -50,6 +57,11 @@ afterEach(() => {
 
 const load = async () => (await import('./cues')).cue;
 
+const visibility = (state: 'hidden' | 'visible') => {
+  Object.defineProperty(document, 'visibilityState', { value: state, configurable: true });
+  document.dispatchEvent(new Event('visibilitychange'));
+};
+
 describe('cue', () => {
   it('confirms a logged set with one short buzz and one blip', async () => {
     const cue = await load();
@@ -71,9 +83,11 @@ describe('cue', () => {
     await load();
     ctx.state = 'suspended';
     window.dispatchEvent(new Event('pointerdown'));
-    expect(ctx.resumed).toBe(1);
+    await vi.waitFor(() => expect(ctx.resumed).toBe(1));
+    // Suspended again by another app taking the session: the next tap must fix it too.
+    ctx.state = 'suspended';
     window.dispatchEvent(new Event('pointerdown'));
-    expect(ctx.resumed).toBe(2);
+    await vi.waitFor(() => expect(ctx.resumed).toBe(2));
   });
 
   it('plays after coming back from another app, not only before leaving', async () => {
@@ -82,12 +96,34 @@ describe('cue', () => {
     // is not running when the cue arrives.
     ctx.state = 'interrupted';
     cue('set');
-    // Nothing scheduled yet: writing into a context that is still resuming is silent.
+    // Nothing scheduled yet: a note written into a dead context is silent and gone.
     expect(ctx.oscillators.length).toBe(0);
-    await Promise.resolve();
-    await Promise.resolve();
-    expect(ctx.oscillators.length).toBe(1);
+    await vi.waitFor(() => expect(ctx.oscillators.length).toBe(1));
     expect(ctx.resumed).toBeGreaterThan(0);
+  });
+
+  it('recovers a context that claims to be running but whose clock has stopped', async () => {
+    const cue = await load();
+    cue('set');
+    ctx.currentTime = 12;
+    visibility('hidden');
+    // Away for a while, and the clock did not move: the context is dead even though
+    // its state says otherwise, and only a suspend/resume cycle revives it.
+    ctx.currentTime = 12;
+    visibility('visible');
+    await vi.waitFor(() => expect(ctx.suspended).toBe(1));
+    await vi.waitFor(() => expect(ctx.resumed).toBe(1));
+  });
+
+  it('leaves a context that kept its clock running alone', async () => {
+    const cue = await load();
+    cue('set');
+    ctx.currentTime = 12;
+    visibility('hidden');
+    ctx.currentTime = 30;
+    visibility('visible');
+    expect(ctx.suspended).toBe(0);
+    expect(ctx.resumed).toBe(0);
   });
 
   it('counts down: two notes at ten, one per second at three, two and one', async () => {

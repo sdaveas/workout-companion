@@ -17,31 +17,59 @@ export type Cue =
 
 let audio: AudioContext | null = null;
 
+/** `currentTime` when the page was last hidden, for spotting a stopped clock. */
+let hiddenAt: number | null = null;
+
 function context(): AudioContext | null {
   if (typeof AudioContext === 'undefined') return null;
   audio ??= new AudioContext();
-  // iOS hands back a suspended context until a gesture has happened; the listener
-  // below runs on the first tap anywhere, which is always before the first cue.
-  // `suspended` is the desktop state; iOS parks the context as `interrupted` after a
-  // call or another app takes the audio session, and only resume() gives it back.
-  if (audio.state !== 'running') void audio.resume().catch(() => undefined);
   return audio;
 }
 
-if (typeof window !== 'undefined') {
-  // Stays attached on purpose: iOS suspends the context when the app is backgrounded
-  // (or after a call) and only a gesture can resume it, so the next tap has to revive
-  // it. Removing the listener after the first tap leaves the rest of the session mute.
-  const unlock = () => {
-    context();
-  };
-  window.addEventListener('pointerdown', unlock);
+const settled = (p: Promise<unknown>) =>
+  Promise.race([p, new Promise<void>((resolve) => setTimeout(resolve, 250))]);
 
-  // Coming back from another app is the other moment the context dies. A browser will
-  // sometimes revive it here; when it will not (iOS), the next tap does, through
-  // `unlock` above.
+/**
+ * Bring the context back after another app took the audio session.
+ *
+ * A plain `resume()` is not enough on iOS. WebKit parks the context as `interrupted`
+ * (a state the spec does not have), and it can also report `running` while its clock
+ * is stopped — every note written into it is silent. The documented workaround is a
+ * `suspend()`/`resume()` cycle, so that is what this does, and it decides "stopped"
+ * from `currentTime` rather than trusting `state`.
+ */
+async function wake(): Promise<void> {
+  const ac = context();
+  if (!ac) return;
+  const frozen = ac.state === 'running' && hiddenAt !== null && ac.currentTime - hiddenAt < 0.05;
+  hiddenAt = null;
+  if (ac.state === 'running' && !frozen) return;
+  try {
+    // Rejects when the context is interrupted; the resume below is the point.
+    await settled(ac.suspend());
+  } catch {
+    /* already interrupted */
+  }
+  try {
+    await settled(ac.resume());
+  } catch {
+    /* no gesture yet: the next tap, or a cue, tries again */
+  }
+}
+
+if (typeof window !== 'undefined') {
+  // Just creating the context inside a tap is what unlocks it on iOS. The recovery
+  // itself lives in `wake`, which the same tap runs as well; without it, a context
+  // that came back "running" but silent would stay silent.
+  window.addEventListener('pointerdown', () => {
+    void wake();
+  });
+
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible' && audio) context();
+    const ac = audio;
+    if (!ac) return;
+    if (document.visibilityState === 'hidden') hiddenAt = ac.currentTime;
+    else void wake();
   });
 }
 
@@ -95,9 +123,11 @@ function tone(kind: Cue) {
     play(ac, kind);
     return;
   }
-  // Scheduling into a context that is still resuming writes notes onto a clock that
-  // is not advancing yet, and they never sound. Wait for the resume, then play.
-  void ac.resume().then(() => play(ac, kind)).catch(() => undefined);
+  // A note written into a context that is not running is silent and gone, so the
+  // recovery runs first and the cue plays after it.
+  void wake()
+    .then(() => play(ac, kind))
+    .catch(() => undefined);
 }
 
 function buzz(kind: Cue) {
