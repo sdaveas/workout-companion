@@ -19,6 +19,8 @@ afterEach(cleanup);
 const h = vi.hoisted(() => ({
   auth: { user: null as null | { email: string } },
   signIn: vi.fn(async () => {}),
+  // 'throw' keeps the fallback door below; 'capture' stands in for the GIS popup.
+  gsi: { mode: 'throw' as 'throw' | 'capture', credential: null as null | ((c: string) => void) },
 }));
 
 vi.mock('../../hooks/useAuth', () => ({
@@ -36,7 +38,11 @@ vi.mock('../../hooks/useSync', () => ({
 
 // No Google script in jsdom: the fallback button is the door this test walks through.
 vi.mock('../../lib/googleId', () => ({
-  renderGoogleButton: vi.fn(async () => {
+  renderGoogleButton: vi.fn(async (_el: unknown, onCredential: (c: string) => void) => {
+    if (h.gsi.mode === 'capture') {
+      h.gsi.credential = onCredential;
+      return;
+    }
     throw new Error('no gsi');
   }),
 }));
@@ -48,16 +54,41 @@ const dialog = () => document.querySelector('dialog') as HTMLDialogElement;
 describe('AccountSheet', () => {
   beforeEach(() => {
     h.auth.user = null;
+    h.gsi.mode = 'throw';
+    h.gsi.credential = null;
   });
 
   it('closes itself once a sign-in from the sheet lands', () => {
     const onClose = vi.fn();
     const { rerender } = render(<AccountSheet onClose={onClose} />);
 
+    // Focus lands on the primary control, not on Close.
+    expect(document.activeElement).toBe(
+      screen.getByRole('button', { name: /continue with google/i }),
+    );
+
     fireEvent.click(screen.getByRole('button', { name: /continue with google/i }));
     expect(dialog().open).toBe(true);
 
     // The auth listener reports the new user a beat later.
+    h.auth.user = { email: 'lifter@example.com' };
+    rerender(<AccountSheet onClose={onClose} />);
+
+    expect(dialog().open).toBe(false);
+    expect(onClose).toHaveBeenCalled();
+  });
+
+  it('closes itself once a Google-button sign-in from the sheet lands', async () => {
+    h.gsi.mode = 'capture';
+    const onClose = vi.fn();
+    const { rerender } = render(<AccountSheet onClose={onClose} />);
+
+    await vi.waitFor(() => expect(h.gsi.credential).not.toBeNull());
+    // The popup returns a credential in this window; the sheet's run('in') marks
+    // the sign-in as its own, so the arriving session closes it like the fallback.
+    h.gsi.credential!('id-token');
+    expect(dialog().open).toBe(true);
+
     h.auth.user = { email: 'lifter@example.com' };
     rerender(<AccountSheet onClose={onClose} />);
 
