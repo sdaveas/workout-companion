@@ -179,7 +179,7 @@ function ProgramView({ program, startEditing }: { program: Program; startEditing
               type="button"
               aria-label="Edit this program"
               onClick={() => setMode(true)}
-              className="flex h-11 w-11 items-center justify-center rounded-xl border border-line text-muted"
+              className="icon-btn pressable"
             >
               <svg
                 viewBox="0 0 24 24"
@@ -199,7 +199,7 @@ function ProgramView({ program, startEditing }: { program: Program; startEditing
               type="button"
               aria-label="Share this program"
               onClick={() => void share()}
-              className="flex h-11 w-11 items-center justify-center rounded-xl border border-line text-muted"
+              className="icon-btn pressable"
             >
               <ShareIcon />
             </button>
@@ -208,7 +208,7 @@ function ProgramView({ program, startEditing }: { program: Program; startEditing
       />
 
       {shareNote && (
-        <p role="status" className="mt-2 text-body text-accent">
+        <p role="status" className="mt-2 text-body text-good">
           {shareNote}
         </p>
       )}
@@ -220,13 +220,13 @@ function ProgramView({ program, startEditing }: { program: Program; startEditing
           value={d.draft.name}
           onChange={(e) => d.patch({ name: e.target.value })}
           placeholder="Program name"
-          className="mt-3 h-11 w-full rounded-lg bg-field px-2 text-screen font-semibold outline-none focus:ring-2 focus:ring-accent"
+          className="field-input mt-3 h-11 w-full rounded-2xl px-2 text-screen font-semibold outline-none focus:ring-2 focus:ring-accent"
         />
       ) : (
         <h1 className="mt-3 flex h-11 items-center px-2 text-screen font-semibold">{program.name}</h1>
       )}
 
-      <p className="mt-1 px-2 text-body text-muted">
+      <p className="mt-1 px-2 text-body tabular-nums text-muted">
         {exerciseCount} exercise{exerciseCount === 1 ? '' : 's'} · {sets} set{sets === 1 ? '' : 's'}
       </p>
 
@@ -246,7 +246,7 @@ function ProgramView({ program, startEditing }: { program: Program; startEditing
 
       <ul className="mt-5 space-y-3">
         {rows.map((row, i) => (
-          <li key={row.key} className="rounded-xl border border-line bg-surface p-3">
+          <li key={row.key} className="card p-4">
             <div className="flex items-center gap-3">
               <Thumb name={row.name} />
               <div className="min-w-0 flex-1">
@@ -256,7 +256,7 @@ function ProgramView({ program, startEditing }: { program: Program; startEditing
                     value={row.name}
                     onChange={(e) => d.patchExercise(i, { name: e.target.value })}
                     placeholder="Type exercise name"
-                    className="h-11 w-full rounded-lg bg-field px-2 font-medium outline-none focus:ring-2 focus:ring-accent"
+                    className="field-input h-11 w-full rounded-2xl px-2 font-medium outline-none focus:ring-2 focus:ring-accent"
                   />
                 ) : (
                   <p className="flex h-11 items-center truncate px-2 text-row font-medium">{row.name}</p>
@@ -349,7 +349,7 @@ function ProgramView({ program, startEditing }: { program: Program; startEditing
                     type="button"
                     onClick={() => setHow(how === i ? null : i)}
                     aria-expanded={how === i}
-                    className="flex h-11 min-w-11 items-center gap-1 text-label uppercase tracking-label text-accent"
+                    className="pressable flex h-11 min-w-11 items-center gap-1 text-label font-semibold uppercase tracking-label"
                   >
                     How
                     <ChevronIcon
@@ -366,7 +366,7 @@ function ProgramView({ program, startEditing }: { program: Program; startEditing
                   tabIndex={editing ? undefined : -1}
                   disabled={i === 0}
                   onClick={() => d.moveExercise(i, -1)}
-                  className={`h-11 w-11 rounded-lg bg-field text-muted disabled:opacity-30 ${
+                  className={`pressable h-11 w-11 rounded-full bg-field text-muted disabled:opacity-30 ${
                     editing ? '' : 'invisible'
                   }`}
                 >
@@ -379,7 +379,7 @@ function ProgramView({ program, startEditing }: { program: Program; startEditing
                   tabIndex={editing ? undefined : -1}
                   disabled={i === rows.length - 1}
                   onClick={() => d.moveExercise(i, 1)}
-                  className={`h-11 w-11 rounded-lg bg-field text-muted disabled:opacity-30 ${
+                  className={`pressable h-11 w-11 rounded-full bg-field text-muted disabled:opacity-30 ${
                     editing ? '' : 'invisible'
                   }`}
                 >
@@ -391,7 +391,7 @@ function ProgramView({ program, startEditing }: { program: Program; startEditing
                   aria-hidden={!editing}
                   tabIndex={editing ? undefined : -1}
                   onClick={() => d.removeExercise(i)}
-                  className={`h-11 w-11 rounded-lg bg-field text-danger ${editing ? '' : 'invisible'}`}
+                  className={`pressable h-11 w-11 rounded-full bg-field text-danger ${editing ? '' : 'invisible'}`}
                 >
                   ×
                 </button>
@@ -415,7 +415,7 @@ function ProgramView({ program, startEditing }: { program: Program; startEditing
         <button
           type="button"
           onClick={() => void deleteProgram()}
-          className="mt-4 h-12 w-full rounded-xl border border-danger/40 text-body font-semibold text-danger"
+          className="pressable mt-4 h-12 w-full rounded-full border border-danger/40 text-body font-semibold text-danger"
         >
           Delete this program
         </button>
@@ -438,7 +438,7 @@ function ProgramView({ program, startEditing }: { program: Program; startEditing
             <button
               type="button"
               onClick={() => setMode(false)}
-              className="h-14 flex-1 rounded-xl border border-line text-body text-muted"
+              className="pressable h-14 flex-1 rounded-full border border-line text-body text-muted"
             >
               Cancel
             </button>
@@ -446,7 +446,7 @@ function ProgramView({ program, startEditing }: { program: Program; startEditing
               type="button"
               disabled={!d.ready || saving}
               onClick={() => void saveEdits()}
-              className="h-14 flex-[2] rounded-xl bg-accent font-semibold text-ink disabled:bg-surface disabled:text-muted"
+              className="pressable h-14 flex-[2] rounded-full bg-accent text-[15px] font-semibold text-ink disabled:bg-surface disabled:text-muted"
             >
               {saving ? 'Saving…' : 'Save changes'}
             </button>
@@ -456,7 +456,7 @@ function ProgramView({ program, startEditing }: { program: Program; startEditing
             type="button"
             disabled={starting}
             onClick={() => void start()}
-            className="h-14 w-full rounded-xl bg-accent font-semibold text-ink disabled:bg-surface disabled:text-muted"
+            className="pressable h-14 w-full rounded-full bg-accent text-[15px] font-semibold text-ink disabled:bg-surface disabled:text-muted"
           >
             {starting ? 'Getting ready…' : 'Start this program'}
           </button>
@@ -477,14 +477,14 @@ function ProgramView({ program, startEditing }: { program: Program; startEditing
           // The way back is a paste, so the app waits on the paste step.
           onOpened={() => navigate(`#/paste/${program.id}`)}
         >
-          <p className="mt-4 text-label uppercase tracking-label text-muted">Step 2</p>
+          <p className="mt-4 section-label">Step 2</p>
           <h3 className="mt-1 text-body font-semibold">When the coach answers</h3>
           <p className="mt-1 text-body text-muted">
             Paste its reply and the app lists what changed before touching this program.
           </p>
           <a
             href={`#/paste/${program.id}`}
-            className="mt-2 flex h-12 items-center justify-center rounded-xl border border-line text-body font-semibold"
+            className="pressable mt-2 flex h-12 items-center justify-center rounded-full border border-line text-body font-semibold"
           >
             Paste the coach’s reply
           </a>
@@ -500,8 +500,8 @@ function Cell({ label, children }: { label: string; children: ReactNode }) {
     <div className="block">
       {/* One line, centred over the box: a label that wrapped used to drop its own
           input below the inputs beside it. */}
-      <span className="block whitespace-nowrap text-center text-label uppercase tracking-label text-muted">{label}</span>
-      <div className="mt-1 flex h-11 w-full items-center justify-center rounded-lg bg-field px-2 text-row tabular-nums">
+      <span className="block whitespace-nowrap text-center section-label">{label}</span>
+      <div className="mt-1 flex h-11 w-full items-center justify-center rounded-xl bg-field px-2 text-row tabular-nums">
         {children}
       </div>
     </div>
@@ -528,7 +528,7 @@ function NumCell({
     <label className="block">
       {/* One line, centred over the box: a label that wrapped used to drop its own
           input below the inputs beside it. */}
-      <span className="block whitespace-nowrap text-center text-label uppercase tracking-label text-muted">{label}</span>
+      <span className="block whitespace-nowrap text-center section-label">{label}</span>
       <input
         type="number"
         inputMode="numeric"
@@ -537,7 +537,7 @@ function NumCell({
         max={max}
         onChange={(e) => onChange(Number(e.target.value))}
         onFocus={(e) => e.currentTarget.select()}
-        className="mt-1 h-11 w-full rounded-lg bg-field px-2 text-center tabular-nums outline-none focus:ring-2 focus:ring-accent"
+        className="field-input mt-1 h-11 w-full rounded-xl px-2 text-center tabular-nums outline-none focus:ring-2 focus:ring-accent"
       />
     </label>
   );

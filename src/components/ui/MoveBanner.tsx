@@ -47,7 +47,7 @@ export function MoveBanner() {
   }
 
   return (
-    <div className="mt-3 rounded-2xl border border-accent/40 bg-accent/10 px-4 py-3">
+    <div className="card mt-3 border-accent/40 bg-accent/10">
       <p className="text-body">Your workouts have moved to workout.br3.space.</p>
       <p className="mt-1 text-body text-muted">
         They are still saved under the old address. Tap Move to bring them here.

@@ -1,13 +1,13 @@
 @import 'tailwindcss';
 
 @theme {
-  --color-ink: #0b0b0d;
-  --color-surface: #15161a;
-  --color-field: #1d1f25;
-  --color-line: #26282e;
-  --color-muted: #8b8f98;
+  --color-ink: #0a0a0c;
+  --color-surface: #141519;
+  --color-field: #1b1d23;
+  --color-line: rgb(255 255 255 / 0.08);
+  --color-muted: #9aa0ab;
   --color-accent: #d7ff3f;
-  --color-danger: #ff5c5c;
+  --color-danger: #ff6464;
   --color-good: #6ee7a8;
 
   /* Five type jobs, and nothing else on a screen uses a raw size. --text-label is
@@ -23,7 +23,7 @@
   --text-row: 1rem; /* 16px — the name on a tappable row */
   --text-row--line-height: 1.35;
 
-  --text-screen: 1.25rem; /* 20px — the hero title of the screen */
+  --text-screen: 1.375rem; /* 22px — the hero title of the screen */
   --text-screen--line-height: 1.15;
 }
 
@@ -79,13 +79,117 @@ select {
   outline-offset: 2px;
 }
 
-/* A native <dialog> backdrop, dimmed so the sheet reads as a layer. */
-dialog::backdrop {
-  background: rgb(0 0 0 / 0.6);
+@layer base {
+  body {
+    letter-spacing: -0.01em;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  h1,
+  h2,
+  h3 {
+    letter-spacing: -0.02em;
+  }
 }
 
-/* Gym-poster lettering for the session transport. Impact was too heavy; Barlow
-   Condensed 600 keeps the poster look at a weight that reads on a phone. */
+/* One radius/padding language, defined once: cards rounded-2xl at p-5, fields on
+   the raised field colour, icon buttons as 44px circles. Utilities still win over
+   these (components < utilities), so a caller can tighten padding with px-4/py-3. */
+@layer components {
+  .section-label {
+    font-size: var(--text-label);
+    line-height: var(--text-label--line-height);
+    letter-spacing: var(--tracking-label);
+    text-transform: uppercase;
+    color: var(--color-muted);
+  }
+
+  .card {
+    border-radius: 1rem;
+    border: 1px solid var(--color-line);
+    background-color: var(--color-surface);
+    padding: 1.25rem;
+  }
+
+  .field-input {
+    width: 100%;
+    min-height: 2.75rem;
+    border-radius: 0.75rem;
+    background-color: var(--color-field);
+    padding-left: 0.75rem;
+    padding-right: 0.75rem;
+    color: inherit;
+    outline: none;
+  }
+
+  .icon-btn {
+    display: flex;
+    height: 2.75rem;
+    width: 2.75rem;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    border-radius: 9999px;
+    border: 1px solid var(--color-line);
+    background-color: var(--color-surface);
+    color: var(--color-muted);
+  }
+
+  .btn {
+    display: inline-flex;
+    min-height: 3rem;
+    align-items: center;
+    justify-content: center;
+    border-radius: 9999px;
+    padding: 0 1.25rem;
+    font-size: 15px;
+    line-height: 1.2;
+    font-weight: 600;
+    text-align: center;
+  }
+
+  .pressable {
+    transition:
+      transform 150ms ease-out,
+      background-color 150ms ease-out,
+      border-color 150ms ease-out,
+      color 150ms ease-out,
+      opacity 150ms ease-out;
+  }
+
+  .pressable:active {
+    transform: scale(0.98);
+  }
+}
+
+/* A native <dialog> backdrop, dimmed so the sheet reads as a layer. Transform and
+   opacity only, so the open never touches layout; the reduced-motion block below
+   collapses both animations to nothing. */
+dialog[open] {
+  animation: dialog-in 180ms ease-out;
+}
+
+dialog::backdrop {
+  background: rgb(0 0 0 / 0.6);
+  animation: backdrop-in 180ms ease-out;
+}
+
+@keyframes dialog-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+}
+
+@keyframes backdrop-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* Gym-poster lettering for hero numerals only (the stage clock/reps target, summary
+   stats). Impact was too heavy; Barlow Condensed 600 keeps the poster look at a
+   weight that reads on a phone. Buttons and labels are system sans. */
 @font-face {
   font-family: 'Barlow Condensed';
   font-style: normal;
@@ -142,6 +246,10 @@ dialog::backdrop {
     transition-duration: 0.01ms !important;
   }
 
+  .pressable:active {
+    transform: none;
+  }
+
   /* Two still line drawings swapping in place, not motion across the screen. It is
      the exercise form cue, so it keeps flipping even with motion turned down. */
   .exercise-frame {
@@ -149,4 +257,3 @@ dialog::backdrop {
     animation-iteration-count: infinite !important;
   }
 }
-

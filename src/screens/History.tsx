@@ -46,14 +46,14 @@ export function History() {
     <main className="mx-auto flex h-dvh max-w-md flex-col overflow-hidden px-5 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-[max(1rem,env(safe-area-inset-top))]">
       <ScreenHeader
         back={{ to: '#/', label: 'Home', compact: true }}
-        title={<h1 className="text-label font-semibold uppercase tracking-label">History</h1>}
+        title={<h1 className="text-screen font-semibold">History</h1>}
         actions={
           <button
             type="button"
             aria-haspopup="dialog"
             onClick={() => setSheet('export')}
             aria-label="Data"
-            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-line text-muted"
+            className="icon-btn pressable"
           >
             <DataIcon />
           </button>
@@ -70,14 +70,14 @@ export function History() {
       </div>
 
       <div className="mt-4 flex shrink-0 items-baseline justify-between">
-        <p className="text-label uppercase tracking-label text-muted">{heading}</p>
+        <p className="section-label">{heading}</p>
         {day !== null && (
           <button
             type="button"
             onClick={() => setDay(null)}
             // 44 tall, sunk into the 20 px gap above and the 8 px below it: neither
             // band holds anything tappable, so the words stay where they were.
-            className="-mt-5 -mb-2 flex min-h-11 min-w-11 items-start justify-center pb-2 pt-5 text-body text-accent"
+            className="pressable -mt-5 -mb-2 flex min-h-11 min-w-11 items-start justify-center pb-2 pt-5 text-body font-medium"
           >
             Show all
           </button>
@@ -90,7 +90,7 @@ export function History() {
         </p>
       )}
 
-      <ul className="mt-2 min-h-0 flex-1 space-y-2 overflow-y-auto pb-2">
+      <ul className="mt-2 min-h-0 flex-1 space-y-3 overflow-y-auto pb-2">
         {shown.map((row) => (
           <SessionRow key={row.id} row={row} />
         ))}

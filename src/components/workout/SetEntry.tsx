@@ -26,13 +26,13 @@ function Stepper({
 }) {
   return (
     <div className="flex items-center justify-between py-2">
-      <span className="text-label uppercase tracking-label text-muted">{label}</span>
+      <span className="section-label">{label}</span>
       <div className="flex items-center gap-2">
         <button
           type="button"
           aria-label={`Decrease ${label}`}
           onClick={() => onChange(Math.max(min, value - step))}
-          className="h-12 w-12 shrink-0 rounded-xl border border-line bg-surface text-screen"
+          className="pressable h-12 w-12 shrink-0 rounded-full border border-line bg-surface text-screen"
         >
           −
         </button>
@@ -41,7 +41,7 @@ function Stepper({
           type="button"
           aria-label={`Increase ${label}`}
           onClick={() => onChange(value + step)}
-          className="h-12 w-12 shrink-0 rounded-xl border border-line bg-surface text-screen"
+          className="pressable h-12 w-12 shrink-0 rounded-full border border-line bg-surface text-screen"
         >
           +
         </button>
@@ -77,7 +77,7 @@ export function CompactStepper({
       <span
         className={
           showLabel
-            ? `text-label uppercase tracking-label text-muted ${stacked ? 'pl-1' : ''}`
+            ? `section-label ${stacked ? 'pl-1' : ''}`
             : 'sr-only'
         }
       >
@@ -88,7 +88,7 @@ export function CompactStepper({
           type="button"
           aria-label={`Decrease ${label}`}
           onClick={() => onChange(Math.max(min, value - step))}
-          className="h-11 w-11 shrink-0 rounded-lg border border-line bg-surface text-screen"
+          className="pressable h-11 w-11 shrink-0 rounded-full border border-line bg-surface text-screen"
         >
           −
         </button>
@@ -97,7 +97,7 @@ export function CompactStepper({
           type="button"
           aria-label={`Increase ${label}`}
           onClick={() => onChange(value + step)}
-          className="h-11 w-11 shrink-0 rounded-lg border border-line bg-surface text-screen"
+          className="pressable h-11 w-11 shrink-0 rounded-full border border-line bg-surface text-screen"
         >
           +
         </button>
@@ -160,7 +160,7 @@ export function SetEntry({ exercise, draft, onChange, compact = false }: Props) 
         />
       ) : (
         <div className="flex items-center justify-between py-2">
-          <span className="text-label uppercase tracking-label text-muted">Weight</span>
+          <span className="section-label">Weight</span>
           <span className="text-body text-muted">Bodyweight</span>
         </div>
       )}

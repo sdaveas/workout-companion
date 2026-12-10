@@ -130,7 +130,7 @@ export function ActivityGrid({
             }}
           >
             {cells.map((cell, i) => {
-              const look = `rounded-[3px] ${tone(cell.count)} ${
+              const look = `rounded-[4px] ${tone(cell.count)} ${
                 selected === cell.day ? 'ring-1 ring-accent' : ''
               } ${cell.day > today ? 'invisible' : ''}`;
               return onSelect ? (

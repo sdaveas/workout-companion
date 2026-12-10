@@ -21,7 +21,7 @@ export function NumField({
     <label className="block">
       {/* One line, centred over the box. A wrapping label used to drop its own input
           below the inputs beside it, so labels must never wrap. */}
-      <span className="block whitespace-nowrap text-center text-label uppercase tracking-label text-muted">{label}</span>
+      <span className="section-label block whitespace-nowrap text-center">{label}</span>
       <input
         ref={inputRef}
         type="number"
@@ -31,7 +31,7 @@ export function NumField({
         max={max}
         onChange={(e) => onChange(Number(e.target.value))}
         onFocus={(e) => e.currentTarget.select()}
-        className="mt-1 h-11 w-full rounded-lg bg-field px-2 text-center tabular-nums outline-none focus:ring-2 focus:ring-accent"
+        className="field-input mt-1 h-11 w-full rounded-xl px-2 text-center tabular-nums outline-none focus:ring-2 focus:ring-accent"
       />
     </label>
   );

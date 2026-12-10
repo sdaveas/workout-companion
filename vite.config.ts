@@ -19,8 +19,8 @@ export default defineConfig({
         start_url: '.',
         scope: '.',
         display: 'standalone',
-        background_color: '#0b0b0d',
-        theme_color: '#0b0b0d',
+        background_color: '#0a0a0c',
+        theme_color: '#0a0a0c',
         // Android lists the installed app in the share sheet: ChatGPT → Share → Workout.
         // iOS has no share targets for web apps; there the clipboard is the way back.
         share_target: {

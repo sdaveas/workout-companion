@@ -63,7 +63,7 @@ export function Programs() {
             : { to: '#/', label: 'Home', compact: true }
         }
         title={
-          <h1 className="text-label font-semibold uppercase tracking-label">
+          <h1 className="text-screen font-semibold">
             {building ? 'New program' : adding ? 'Add a program' : 'Programs'}
           </h1>
         }
@@ -74,7 +74,7 @@ export function Programs() {
             <a
               href="#/programs/new"
               aria-label="Add a program"
-              className="flex h-11 w-11 items-center justify-center rounded-xl border border-line text-screen leading-none text-muted"
+              className="icon-btn pressable text-screen leading-none"
             >
               +
             </a>
@@ -93,11 +93,11 @@ export function Programs() {
       )}
 
       {issues.length > 0 && (
-        <section className="mt-5 rounded-xl border border-danger/40 bg-danger/10 p-4">
+        <section className="card mt-5 border-danger/40 bg-danger/10">
           <p className="text-body font-semibold text-danger">Invalid program</p>
           <ul className="mt-2 space-y-1">
             {issues.map((i, n) => (
-              <li key={n} className="font-mono text-body text-danger/90">
+              <li key={n} className="font-mono text-body tabular-nums text-danger/90">
                 {i.path ? `${i.path}: ${i.message}` : i.message}
               </li>
             ))}
@@ -130,13 +130,13 @@ export function Programs() {
         <section
           role="status"
           aria-live="polite"
-          className="mt-5 rounded-xl border border-accent/50 bg-surface p-4"
+          className="mt-5 card border-accent/50"
         >
           <p className="text-body">{notice}</p>
           <div className="mt-3 flex gap-2">
             <a
               href="#/"
-              className="flex h-11 flex-1 items-center justify-center rounded-lg bg-accent text-body font-semibold text-ink"
+              className="pressable flex h-11 flex-1 items-center justify-center rounded-full bg-accent text-[15px] font-semibold text-ink"
             >
               Back home
             </a>
@@ -146,7 +146,7 @@ export function Programs() {
                 clear();
                 window.location.hash = '#/programs/new';
               }}
-              className="h-11 flex-1 rounded-lg border border-line text-body"
+              className="pressable h-11 flex-1 rounded-full border border-line text-body"
             >
               Add another
             </button>
@@ -159,28 +159,28 @@ export function Programs() {
       {!building && !adding && (
       <section className="mt-8">
         <div className="flex items-center justify-between">
-          <p className="text-label uppercase tracking-label text-muted">Saved ({programs.length})</p>
+          <p className="section-label tabular-nums">Saved ({programs.length})</p>
           {programs.length > 0 && picked === null && (
             <button
               type="button"
               onClick={() => setPicked([])}
-              className="h-11 px-2 text-body text-accent"
+              className="pressable h-11 px-2 text-body font-medium"
             >
               Select
             </button>
           )}
         </div>
         {shared && (
-          <p role="status" className="mt-2 text-body text-accent">
+          <p role="status" className="mt-2 text-body text-good">
             {shared}
           </p>
         )}
         {programs.length === 0 ? (
           <div className="mt-3">
-            <p className="text-body text-muted">Nothing saved yet.</p>
+            <p className="text-body tabular-nums text-muted">Nothing saved yet.</p>
             <a
               href="#/programs/new"
-              className="mt-2 flex h-12 items-center justify-center rounded-xl bg-accent text-body font-gym text-ink"
+              className="pressable mt-2 flex h-12 items-center justify-center rounded-full bg-accent text-[15px] font-semibold text-ink"
             >
               Add your first program
             </a>
@@ -192,7 +192,7 @@ export function Programs() {
               return (
               <li
                 key={p.id}
-                className={`flex items-center justify-between gap-2 rounded-xl border bg-surface px-4 py-3 ${
+                className={`card flex items-center justify-between gap-2 px-4 py-3 ${
                   on ? 'border-accent/60' : 'border-line'
                 }`}
               >
@@ -215,7 +215,7 @@ export function Programs() {
                     </span>
                     <span className="min-w-0">
                       <p className="truncate text-row font-medium">{p.name}</p>
-                      <p className="text-body text-muted">
+                      <p className="text-body tabular-nums text-muted">
                         {exerciseCount(p.exercises.length)} · {formatDays(p.scheduleDays)}
                       </p>
                     </span>
@@ -224,7 +224,7 @@ export function Programs() {
                 <>
                 <a href={`#/program/${p.id}`} className="min-w-0 flex-1 py-1">
                   <p className="truncate text-row font-medium">{p.name}</p>
-                  <p className="text-body text-muted">
+                  <p className="text-body tabular-nums text-muted">
                     {exerciseCount(p.exercises.length)} · {formatDays(p.scheduleDays)}
                   </p>
                 </a>
@@ -232,13 +232,13 @@ export function Programs() {
                   <button
                     type="button"
                     onClick={() => void share(p)}
-                    className="h-11 rounded-lg border border-line px-3 text-body"
+                    className="pressable h-11 rounded-full border border-line px-3 text-body"
                   >
                     Share
                   </button>
                   <a
                     href={`#/program/${p.id}/edit`}
-                    className="flex h-11 items-center rounded-lg border border-line px-3 text-body"
+                    className="pressable flex h-11 items-center rounded-full border border-line px-3 text-body"
                   >
                     Edit
                   </a>
@@ -249,7 +249,7 @@ export function Programs() {
                         void remove(p.id);
                       }
                     }}
-                    className="h-11 rounded-lg border border-line px-3 text-body text-danger"
+                    className="pressable h-11 rounded-full border border-line px-3 text-body text-danger"
                   >
                     Delete
                   </button>
@@ -272,7 +272,7 @@ export function Programs() {
             <button
               type="button"
               onClick={() => setPicked(null)}
-              className="h-12 flex-1 rounded-xl border border-line text-body"
+              className="pressable h-12 flex-1 rounded-full border border-line text-body"
             >
               Cancel
             </button>
@@ -280,7 +280,7 @@ export function Programs() {
               type="button"
               disabled={picked.length === 0}
               onClick={() => void shareMany(picked)}
-              className="h-12 flex-[2] rounded-xl bg-accent font-semibold text-ink disabled:bg-surface disabled:text-muted"
+              className="pressable h-12 flex-[2] rounded-full bg-accent text-[15px] font-semibold text-ink disabled:bg-surface disabled:text-muted"
             >
               {picked.length === 0 ? 'Pick programs' : `Share ${picked.length}`}
             </button>

@@ -37,7 +37,7 @@ export function DayChips({
               aria-pressed={on}
               disabled={readOnly}
               onClick={() => onChange(on ? days.filter((x) => x !== d) : [...days, d])}
-              className={`min-h-11 min-w-0 rounded-full border px-0 text-label disabled:opacity-100 ${
+              className={`pressable min-h-11 min-w-0 rounded-full border px-0 text-label disabled:opacity-100 ${
                 on ? 'border-accent bg-accent font-semibold text-ink' : 'border-line text-muted'
               }`}
             >

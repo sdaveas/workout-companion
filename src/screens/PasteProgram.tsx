@@ -206,15 +206,15 @@ export function PasteProgram({ initial, from }: { initial?: string; from?: strin
               : { to: '#/programs', label: 'Programs', compact: true }
         }
         title={
-          <h1 className="text-label font-semibold uppercase tracking-label">
+          <h1 className="text-screen font-semibold">
             {initial ? 'Shared program' : 'Paste a program'}
           </h1>
         }
       />
 
       {!initial && (
-        <section className="mt-5 rounded-xl border border-line bg-surface p-4">
-          <p className="text-label uppercase tracking-label text-muted">Step 1</p>
+        <section className="mt-5 card">
+          <p className="section-label">Step 1</p>
           <h2 className="mt-1 text-screen font-semibold">Talk to a coach</h2>
           <p className="mt-1 text-body text-muted">
             ChatGPT asks about your goal, days, equipment and time, then hands back one card per
@@ -223,7 +223,7 @@ export function PasteProgram({ initial, from }: { initial?: string; from?: strin
           </p>
           <p className="mt-2 text-body text-muted">
             The coach is in the app too, and needs no pasting.{' '}
-            <a href="#/coach" className="text-accent underline">
+            <a href="#/coach" className="font-medium underline">
               Talk to the coach here
             </a>
           </p>
@@ -237,7 +237,7 @@ export function PasteProgram({ initial, from }: { initial?: string; from?: strin
               // already in view when the reader comes back.
               requestAnimationFrame(() => answer.current?.scrollIntoView({ block: 'center' }));
             }}
-            className={`mt-3 flex h-12 w-full items-center justify-center rounded-xl text-body font-semibold ${
+            className={`pressable mt-3 flex h-12 w-full items-center justify-center rounded-full text-body font-semibold ${
               sent || updateTarget ? 'border border-line' : 'bg-accent text-ink'
             }`}
           >
@@ -250,7 +250,7 @@ export function PasteProgram({ initial, from }: { initial?: string; from?: strin
                 answer.current?.scrollIntoView({ block: 'center' });
                 answer.current?.focus();
               }}
-              className="mt-2 inline-flex min-h-11 items-center px-2 text-body text-accent underline"
+              className="pressable mt-2 inline-flex min-h-11 items-center px-2 text-body font-medium underline"
             >
               Back from ChatGPT? Paste it in Step 2.
             </button>
@@ -258,12 +258,12 @@ export function PasteProgram({ initial, from }: { initial?: string; from?: strin
           <button
             type="button"
             onClick={() => void copy()}
-            className="mt-2 h-12 w-full rounded-xl border border-line text-body font-semibold"
+            className="pressable mt-2 h-12 w-full rounded-full border border-line text-body font-semibold"
           >
             Copy the prompt
           </button>
           {copied === 'yes' && (
-            <p role="status" className="mt-2 text-body text-accent">
+            <p role="status" className="mt-2 text-body text-good">
               Copied. Paste it into any chat assistant, then bring the answer back here.
             </p>
           )}
@@ -273,7 +273,7 @@ export function PasteProgram({ initial, from }: { initial?: string; from?: strin
             </p>
           )}
           <details className="group mt-3">
-            <summary className="flex min-h-11 cursor-pointer list-none items-center gap-1 text-label uppercase tracking-label text-muted [&::-webkit-details-marker]:hidden">
+            <summary className="flex min-h-11 cursor-pointer list-none items-center gap-1 section-label [&::-webkit-details-marker]:hidden">
               Show the prompt
               <ChevronIcon className="h-3 w-3 transition-transform group-open:rotate-180" />
             </summary>
@@ -281,17 +281,17 @@ export function PasteProgram({ initial, from }: { initial?: string; from?: strin
               readOnly
               value={prompt}
               aria-label="The prompt to paste into ChatGPT"
-              className="mt-2 h-32 w-full rounded-lg bg-field p-3 font-mono text-row outline-none"
+              className="field-input mt-2 h-32 w-full rounded-2xl p-3 font-mono text-row outline-none"
             />
             <button
               type="button"
               onClick={() => void copyFull()}
-              className="mt-2 h-11 w-full rounded-lg border border-line text-body font-semibold"
+              className="pressable mt-2 h-11 w-full rounded-full border border-line text-body font-semibold"
             >
               Copy the full instructions instead
             </button>
             {copiedFull === 'yes' && (
-              <p role="status" className="mt-2 text-body text-accent">
+              <p role="status" className="mt-2 text-body text-good">
                 Copied the whole coach, for an assistant that cannot open links.
               </p>
             )}
@@ -311,12 +311,12 @@ export function PasteProgram({ initial, from }: { initial?: string; from?: strin
       {bridge && <CopyForApp onHere={() => setHere(true)} />}
 
       {initial && error && (
-        <section className="mt-5 rounded-xl border border-line bg-surface p-4">
+        <section className="mt-5 card">
           <p className="text-body font-semibold text-danger">This link did not carry a program</p>
           <p className="mt-1 whitespace-pre-line text-body text-danger">{error}</p>
           <a
             href="#/paste"
-            className="mt-3 flex h-12 w-full items-center justify-center rounded-xl border border-line text-body font-semibold"
+            className="pressable mt-3 flex h-12 w-full items-center justify-center rounded-full border border-line text-body font-semibold"
           >
             Paste it by hand instead
           </a>
@@ -324,7 +324,7 @@ export function PasteProgram({ initial, from }: { initial?: string; from?: strin
       )}
 
       {!initial && updateTarget && (
-        <p className="mt-4 rounded-xl border border-accent/40 bg-accent/10 px-4 py-3 text-body">
+        <p className="mt-4 rounded-2xl border border-accent/40 bg-accent/10 px-4 py-3 text-body">
           Last sent to your coach: «{updateTarget.name}». A reply that keeps its id updates it —
           you see what changes first. Anything else is added as a copy.
         </p>
@@ -332,11 +332,11 @@ export function PasteProgram({ initial, from }: { initial?: string; from?: strin
 
       {!initial && (
         <section
-          className={`mt-4 rounded-xl border bg-surface p-4 ${
-            (sent || updateTarget) && !text ? 'border-accent/60 ring-2 ring-accent/40' : 'border-line'
+          className={`card mt-4 ${
+            (sent || updateTarget) && !text ? 'border-accent/60 ring-2 ring-accent/40' : ''
           }`}
         >
-          <p className="text-label uppercase tracking-label text-muted">Step 2</p>
+          <p className="section-label">Step 2</p>
           <h2 className="mt-1 text-screen font-semibold">Paste the answer</h2>
           <p className="mt-1 text-body text-muted">
             Copy the whole answer in ChatGPT, then tap below. Every program in it is read, a
@@ -345,7 +345,7 @@ export function PasteProgram({ initial, from }: { initial?: string; from?: strin
           <button
             type="button"
             onClick={() => void pasteClipboard()}
-            className={`mt-3 h-12 w-full rounded-xl text-body font-semibold ${
+            className={`pressable mt-3 h-12 w-full rounded-full text-body font-semibold ${
               sent || updateTarget ? 'bg-accent text-ink' : 'border border-line'
             }`}
           >
@@ -360,12 +360,12 @@ export function PasteProgram({ initial, from }: { initial?: string; from?: strin
             autoCapitalize="off"
             autoCorrect="off"
             spellCheck={false}
-            className="mt-3 h-40 w-full resize-none rounded-lg bg-field p-3 font-mono text-row outline-none focus:ring-2 focus:ring-accent"
+            className="field-input mt-3 h-40 w-full resize-none rounded-2xl p-3 font-mono text-row outline-none focus:ring-2 focus:ring-accent"
           />
           {error && (
             <p
               role="alert"
-              className="mt-2 whitespace-pre-line rounded-lg border border-danger/40 bg-danger/10 px-3 py-2 text-body text-danger"
+              className="mt-2 whitespace-pre-line rounded-2xl border border-danger/40 bg-danger/10 px-3 py-2 text-body text-danger"
             >
               {error}
             </p>
@@ -374,7 +374,7 @@ export function PasteProgram({ initial, from }: { initial?: string; from?: strin
             type="button"
             disabled={!text.trim()}
             onClick={read}
-            className="mt-3 h-12 w-full rounded-xl border border-line text-body font-semibold disabled:text-muted"
+            className="pressable mt-3 h-12 w-full rounded-full border border-line text-body font-semibold disabled:text-muted"
           >
             Read it
           </button>
@@ -382,15 +382,15 @@ export function PasteProgram({ initial, from }: { initial?: string; from?: strin
       )}
 
       {offers.length > 0 && (
-        <section className="mt-4 rounded-xl border border-accent/50 bg-surface p-4">
-          <p className="text-label uppercase tracking-label text-muted">
+        <section className="mt-4 card border-accent/50">
+          <p className="section-label">
             {offers.length === 1 ? 'That is a program' : `${offers.length} programs`}
           </p>
           <ul className="mt-2 space-y-3">
             {offers.map((offer) => (
               <li key={offer.id}>
                 <p className="text-screen font-semibold">{offer.name}</p>
-                <p className="text-body text-muted">
+                <p className="text-body tabular-nums text-muted">
                   {offer.exercises.length} exercise{offer.exercises.length === 1 ? '' : 's'} ·{' '}
                   {formatDays(offer.scheduleDays)}
                 </p>
@@ -400,7 +400,7 @@ export function PasteProgram({ initial, from }: { initial?: string; from?: strin
                     {offer.exercises.map((e) => (
                       <li key={e.id} className="flex justify-between text-body">
                         <span className="truncate">{e.name}</span>
-                        <span className="ml-2 shrink-0 text-muted">
+                        <span className="ml-2 shrink-0 tabular-nums text-muted">
                           {e.sets}×
                           {e.reps.min === e.reps.max ? e.reps.min : `${e.reps.min}–${e.reps.max}`}
                         </span>
@@ -414,14 +414,14 @@ export function PasteProgram({ initial, from }: { initial?: string; from?: strin
           {updating && (
             <>
               {changes && (
-                <div className="mt-3 rounded-lg border border-line bg-field px-3 py-2">
-                  <p className="text-label uppercase tracking-label text-muted">What changes</p>
+                <div className="mt-3 rounded-2xl border border-line bg-field px-3 py-2">
+                  <p className="section-label">What changes</p>
                   {changes.length === 0 ? (
                     <p className="mt-1 text-body text-muted">
                       Nothing. This is the program you sent, written back as it was.
                     </p>
                   ) : (
-                    <ul className="mt-1 space-y-1 text-body">
+                    <ul className="mt-1 space-y-1 text-body tabular-nums">
                       {changes.map((line) => (
                         <li key={line}>{line}</li>
                       ))}
@@ -429,7 +429,7 @@ export function PasteProgram({ initial, from }: { initial?: string; from?: strin
                   )}
                 </div>
               )}
-              <p className="mt-3 rounded-lg border border-accent/40 bg-accent/10 px-3 py-2 text-body">
+              <p className="mt-3 rounded-2xl border border-accent/40 bg-accent/10 px-3 py-2 text-body">
                 This replaces the copy saved here. The days you picked stay as they are.
               </p>
             </>

@@ -129,7 +129,7 @@ export function Home() {
             <a
               href="#/credits"
               aria-label="Credits"
-              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-line text-muted"
+              className="icon-btn pressable"
             >
               {/* A drawn glyph, not the emoji: Apple's ℹ️ is a blue tile that fights the theme. */}
               <span aria-hidden className="font-serif text-screen italic leading-none">
@@ -147,7 +147,7 @@ export function Home() {
               aria-haspopup="dialog"
               onClick={() => setAccount(true)}
               aria-label="Account"
-              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-line text-muted"
+              className="icon-btn pressable"
             >
               {avatar && avatar !== brokenAvatar ? (
                 <img
@@ -157,7 +157,7 @@ export function Home() {
                   aria-hidden
                   referrerPolicy="no-referrer"
                   onError={() => setBrokenAvatar(avatar)}
-                  className="h-11 w-11 rounded-xl object-cover"
+                  className="h-11 w-11 rounded-full object-cover"
                 />
               ) : (
                 <UserIcon />
@@ -168,7 +168,7 @@ export function Home() {
               aria-haspopup="dialog"
               onClick={() => setSheet('import')}
               aria-label="Data"
-              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-line text-muted"
+              className="icon-btn pressable"
             >
               <DataIcon />
             </button>
@@ -181,11 +181,11 @@ export function Home() {
 
       {card && (
         <section
-          className="mt-3 shrink-0 rounded-2xl border border-line bg-surface p-4"
+          className="mt-3 shrink-0 card"
         >
-          <p className="text-label uppercase tracking-label text-muted">{card.eyebrow}</p>
+          <p className="section-label">{card.eyebrow}</p>
           <h2 className="mt-1 truncate text-screen font-semibold">{card.name}</h2>
-          <p className="mt-0.5 text-body text-muted">{card.meta}</p>
+          <p className="mt-0.5 text-body tabular-nums text-muted">{card.meta}</p>
           <Button
             variant="primary"
             className="mt-3 h-12 w-full"
@@ -206,7 +206,7 @@ export function Home() {
             {/* The heading is the way to the list: Select and Delete only live there. */}
             <a
               href="#/programs"
-              className="flex h-11 items-start pt-1 text-label uppercase tracking-label text-muted"
+              className="flex h-11 items-start pt-1 section-label"
             >
               Programs ›
             </a>
@@ -220,7 +220,7 @@ export function Home() {
           {programs.length === 0 ? (
             <a
               href="#/programs/new"
-              className="mt-2 flex h-12 items-center justify-center rounded-xl bg-accent text-body font-gym text-ink"
+              className="pressable mt-2 flex h-12 items-center justify-center rounded-full bg-accent text-[15px] font-semibold text-ink"
             >
               Build your first program
             </a>
@@ -231,10 +231,10 @@ export function Home() {
                   {/* Tapping a program opens it; starting is a decision, not a link. */}
                   <a
                     href={`#/program/${p.id}`}
-                    className="flex h-12 w-full items-center justify-between rounded-lg border border-line bg-surface px-4"
+                    className="card pressable flex h-12 w-full items-center justify-between px-4 py-3"
                   >
                     <span className="truncate text-row">{p.name}</span>
-                    <span className="ml-3 shrink-0 text-body text-muted">
+                    <span className="ml-3 shrink-0 text-body tabular-nums text-muted">
                       {p.scheduleDays.length > 0
                         ? formatDays(p.scheduleDays)
                         : exerciseCount(p.exercises.length)}
@@ -246,9 +246,9 @@ export function Home() {
           )}
         </section>
 
-        <section className="mt-5 pb-2">
+        <section className="mt-6 pb-2">
           <div className="flex items-baseline justify-between">
-            <p className="text-label uppercase tracking-label text-muted">History</p>
+            <p className="section-label">History</p>
             {/* 44 tall with pt exactly cancelling -mt: the words sit where they always
                 did, and the hit area fills the 20 px above them (empty) and the 4 px
                 below (the month labels, which are not tappable). */}

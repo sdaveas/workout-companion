@@ -17,11 +17,11 @@ import { coachBrief } from '../lib/coachBrief';
 
 function Stat({ label, value, unit }: { label: string; value: string; unit?: string }) {
   return (
-    <div className="rounded-xl border border-line bg-surface px-4 py-3">
-      <p className="text-label uppercase tracking-label text-muted">{label}</p>
-      <p className="mt-1 text-screen font-semibold tabular-nums">
+    <div className="card px-4 py-3">
+      <p className="section-label">{label}</p>
+      <p className="font-gym mt-1 text-screen tabular-nums">
         {value}
-        {unit && <span className="ml-1 text-body font-normal text-muted">{unit}</span>}
+        {unit && <span className="ml-1 font-sans text-body font-normal normal-case text-muted">{unit}</span>}
       </p>
     </div>
   );
@@ -170,14 +170,14 @@ export function Summary() {
             aria-label="Share this workout"
             disabled={!share}
             onClick={() => void shareIt()}
-            className="flex h-11 w-11 items-center justify-center rounded-xl border border-line text-muted"
+            className="icon-btn pressable disabled:opacity-40"
           >
             <ShareIcon />
           </button>
         }
       />
       {shareNote && (
-        <p role="status" className="mt-2 text-body text-accent">
+        <p role="status" className="mt-2 text-body text-good">
           {shareNote}
         </p>
       )}
@@ -189,7 +189,7 @@ export function Summary() {
         {summary.endedEarly ? 'Ended early' : 'Session complete'}
       </p>
       <h1 className="mt-2 text-screen font-semibold">{summary.programName}</h1>
-      <p className="mt-1 text-body text-muted">
+      <p className="mt-1 text-body tabular-nums text-muted">
         {formatDate(summary.finishedAt)} · {summary.exercisesCompleted} of{' '}
         {summary.exercises.length} exercises
       </p>
@@ -197,7 +197,7 @@ export function Summary() {
         <p className="mt-2 text-body text-muted">Auto session · reps are the timed target.</p>
       )}
 
-      <section className="mt-6 grid grid-cols-2 gap-2">
+      <section className="mt-6 grid grid-cols-2 gap-3">
         <Stat label="Duration" value={formatClock(summary.durationMs)} />
         <Stat label="Sets" value={`${summary.setsCompleted}`} unit={`of ${summary.exercises.reduce((n, e) => n + e.sets.length, 0)}`} />
         {summary.volumeKg > 0 ? (
@@ -214,21 +214,21 @@ export function Summary() {
       </section>
 
       {summary.setsSkipped > 0 && (
-        <p className="mt-3 text-body text-muted">
+        <p className="mt-3 text-body tabular-nums text-muted">
           {summary.setsSkipped} sets {summary.endedEarly ? 'not done' : 'skipped'}.
         </p>
       )}
 
       <section className="mt-6">
-        <p className="text-label uppercase tracking-label text-muted">Exercises</p>
+        <p className="section-label">Exercises</p>
         <ul className="mt-3 space-y-2">
           {summary.exercises.map((ex) => {
             const done = ex.sets.filter((x) => x.completed).length;
             return (
-              <li key={ex.exerciseId} className="rounded-xl border border-line bg-surface px-4 py-3">
+              <li key={ex.exerciseId} className="card px-4 py-3">
                 <div className="flex items-baseline justify-between gap-3">
                   <p className="text-row font-medium">{ex.name}</p>
-                  <p className="shrink-0 text-body text-muted">
+                  <p className="shrink-0 text-body tabular-nums text-muted">
                     {ex.skipped
                       ? summary.endedEarly && done === 0
                         ? 'not done'
@@ -237,7 +237,7 @@ export function Summary() {
                   </p>
                 </div>
                 {!ex.skipped && (
-                  <p className="mt-1 font-mono text-body leading-relaxed text-muted">
+                  <p className="mt-1 font-mono text-body tabular-nums leading-relaxed text-muted">
                     {ex.sets
                       .map((s) =>
                         s.completed
@@ -258,8 +258,8 @@ export function Summary() {
       </section>
 
       {update && (
-        <section className="mt-6 rounded-2xl border border-accent/50 bg-surface p-4">
-          <p className="text-label uppercase tracking-label text-muted">Keep today's numbers?</p>
+        <section className="mt-6 card border-accent/50">
+          <p className="section-label">Keep today's numbers?</p>
           <p className="mt-2 text-body text-muted">
             Update “{update.name}” with what you actually did:
           </p>
@@ -286,13 +286,13 @@ export function Summary() {
       )}
 
       {updateState === 'applied' && (
-        <p role="status" className="mt-4 text-body text-accent">
+        <p role="status" className="mt-4 text-body text-good">
           Program updated with today's numbers.
         </p>
       )}
 
       <section className="mt-6">
-        <p className="text-label uppercase tracking-label text-muted">How hard was it?</p>
+        <p className="section-label">How hard was it?</p>
         <div className="mt-3 grid grid-cols-5 gap-2">
           {Array.from({ length: 10 }, (_, i) => i + 1).map((value) => {
             const selected = summary.rpe === value;
@@ -302,7 +302,7 @@ export function Summary() {
                 type="button"
                 aria-pressed={selected}
                 onClick={() => void apply({ type: 'SET_RPE', rpe: selected ? null : value })}
-                className={`h-11 rounded-lg border text-body tabular-nums ${
+                className={`pressable h-11 rounded-full border text-body tabular-nums ${
                   selected
                     ? 'border-accent bg-accent font-semibold text-ink'
                     : 'border-line bg-surface text-muted'
@@ -316,7 +316,7 @@ export function Summary() {
       </section>
 
       <section className="mt-6">
-        <label htmlFor="notes" className="text-label uppercase tracking-label text-muted">
+        <label htmlFor="notes" className="section-label">
           Notes
         </label>
         <textarea
@@ -328,7 +328,7 @@ export function Summary() {
           }}
           rows={3}
           placeholder="How did it feel?"
-          className="mt-2 w-full rounded-xl border border-line bg-surface p-3 text-row outline-none focus:border-accent"
+          className="field-input mt-2 w-full rounded-2xl border border-line p-3 text-row outline-none focus:border-accent"
         />
       </section>
 

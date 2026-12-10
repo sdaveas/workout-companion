@@ -60,14 +60,14 @@ export function CoachChat({
   }
 
   return (
-    <section className="mt-4 rounded-xl border border-line bg-surface p-4">
+    <section className="mt-4 card">
       <h2 className="text-body font-semibold">Discuss it with a coach</h2>
       <p className="mt-1 text-body text-muted">{description}</p>
       {/* No fill here: both screens pin their own primary (Start / Done) around this section. */}
       {inApp && (
         <a
           href={inApp.to}
-          className="mt-3 flex h-12 w-full items-center justify-center rounded-xl border border-line bg-surface text-body font-semibold"
+          className="pressable mt-3 flex h-12 w-full items-center justify-center rounded-full border border-line bg-surface text-body font-semibold"
         >
           {inApp.label}
         </a>
@@ -75,7 +75,7 @@ export function CoachChat({
       <button
         type="button"
         onClick={() => void open()}
-        className="mt-3 flex h-12 w-full items-center justify-center rounded-xl border border-line text-body font-semibold text-muted"
+        className="pressable mt-3 flex h-12 w-full items-center justify-center rounded-full border border-line text-body font-semibold text-muted"
       >
         {openLabel}
       </button>
@@ -88,7 +88,7 @@ export function CoachChat({
             readOnly
             value={blocked}
             onFocus={(e) => e.currentTarget.select()}
-            className="mt-2 h-40 w-full rounded-xl border border-line bg-field p-2 text-row"
+            className="field-input mt-2 h-40 w-full rounded-2xl border border-line p-3 text-row"
           />
         </>
       )}
@@ -100,7 +100,7 @@ export function CoachChat({
         Copy it only (for the chat you already have open)
       </button>
       {copied === 'yes' && (
-        <p role="status" className="mt-1 text-center text-body text-accent">
+        <p role="status" className="mt-1 text-center text-body text-good">
           Copied. Paste it as your next message in the chat.
         </p>
       )}

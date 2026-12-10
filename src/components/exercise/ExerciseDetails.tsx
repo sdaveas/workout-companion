@@ -18,8 +18,8 @@ export function ExerciseDetails({
   if (!hasDetails) return null;
 
   return (
-    <details open={open} className="group mt-4 rounded-xl border border-line bg-surface px-4 py-3">
-      <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between text-label uppercase tracking-label text-muted [&::-webkit-details-marker]:hidden">
+    <details open={open} className="card group mt-4 px-4 py-3">
+      <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between section-label [&::-webkit-details-marker]:hidden">
         How to do it
         <ChevronIcon className="h-3 w-3 transition-transform group-open:rotate-180" />
       </summary>

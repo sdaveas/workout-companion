@@ -67,7 +67,7 @@ export function App() {
           <div className="mt-4 text-center">
             <a
               href="#/"
-              className="inline-flex min-h-11 items-center px-3 text-body text-accent underline underline-offset-4"
+              className="pressable inline-flex min-h-11 items-center justify-center rounded-full px-3 text-body font-semibold underline underline-offset-4"
             >
               Back to Home
             </a>

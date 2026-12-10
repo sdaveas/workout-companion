@@ -58,7 +58,7 @@ export function AddProgram() {
           ChatGPT is the second door, outlined like the rest. */}
       <a
         href="#/coach"
-        className="flex min-h-14 items-center justify-between gap-3 rounded-xl bg-accent px-4 py-3 text-ink"
+        className="pressable flex min-h-14 items-center justify-between gap-3 rounded-2xl bg-accent px-4 py-3 text-ink"
       >
         <span>
           <span className="block text-row font-medium">Talk to the coach</span>
@@ -73,7 +73,7 @@ export function AddProgram() {
 
       <a
         href="#/paste"
-        className="flex min-h-14 items-center justify-between gap-3 rounded-xl border border-line bg-surface px-4 py-3"
+        className="pressable flex min-h-14 items-center justify-between gap-3 rounded-2xl border border-line bg-surface px-4 py-3"
       >
         <span>
           <span className="block text-row font-medium">Talk to ChatGPT</span>
@@ -89,7 +89,7 @@ export function AddProgram() {
       <button
         type="button"
         onClick={() => void pasteLink()}
-        className="flex min-h-14 w-full items-center justify-between gap-3 rounded-xl border border-line bg-surface px-4 py-3 text-left"
+        className="pressable flex min-h-14 w-full items-center justify-between gap-3 rounded-2xl border border-line bg-surface px-4 py-3 text-left"
       >
         <span>
           <span className="block text-row font-medium">Paste a link</span>
@@ -104,7 +104,7 @@ export function AddProgram() {
 
       <a
         href="#/programs/build"
-        className="flex min-h-14 items-center justify-between gap-3 rounded-xl border border-line bg-surface px-4 py-3"
+        className="pressable flex min-h-14 items-center justify-between gap-3 rounded-2xl border border-line bg-surface px-4 py-3"
       >
         <span>
           <span className="block text-row font-medium">Build your own</span>
@@ -121,7 +121,7 @@ export function AddProgram() {
         type="button"
         disabled={busy}
         onClick={() => fileInput.current?.click()}
-        className="flex min-h-14 w-full items-center justify-between gap-3 rounded-xl border border-line bg-surface px-4 py-3 text-left disabled:text-muted"
+        className="pressable flex min-h-14 w-full items-center justify-between gap-3 rounded-2xl border border-line bg-surface px-4 py-3 text-left disabled:text-muted"
       >
         <span>
           <span className="block text-row font-medium">Import a program</span>
@@ -149,7 +149,7 @@ export function AddProgram() {
       {error && (
         <p
           role="alert"
-          className="whitespace-pre-line rounded-lg border border-danger/40 bg-danger/10 px-3 py-2 text-body text-danger"
+          className="whitespace-pre-line rounded-2xl border border-danger/40 bg-danger/10 px-3 py-2 text-body text-danger"
         >
           {error}
         </p>
