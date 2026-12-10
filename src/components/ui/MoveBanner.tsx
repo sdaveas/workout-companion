@@ -49,13 +49,13 @@ export function MoveBanner() {
   return (
     <div className="mt-3 rounded-2xl border border-accent/40 bg-accent/10 px-4 py-3">
       <p className="text-body">Your workouts have moved to workout.br3.space.</p>
-      <p className="mt-1 text-xs text-muted">
+      <p className="mt-1 text-body text-muted">
         They are still saved under the old address. Tap Move to bring them here.
       </p>
-      {note && <p className="mt-2 text-xs text-danger">{note}</p>}
+      {note && <p className="mt-2 text-body text-danger">{note}</p>}
       {phase === 'empty' ? (
         <>
-          <p className="mt-2 text-xs text-muted">The old address has nothing saved.</p>
+          <p className="mt-2 text-body text-muted">The old address has nothing saved.</p>
           <Button
             variant="secondary"
             className="mt-3 w-full"
@@ -68,8 +68,9 @@ export function MoveBanner() {
           </Button>
         </>
       ) : (
+        // Outlined: the tint marks the banner, and Home's one fill belongs to its own CTA.
         <Button
-          variant="primary"
+          variant="secondary"
           className="mt-3 w-full"
           disabled={phase === 'busy'}
           onClick={move}

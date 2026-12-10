@@ -250,7 +250,7 @@ export function PasteProgram({ initial, from }: { initial?: string; from?: strin
                 answer.current?.scrollIntoView({ block: 'center' });
                 answer.current?.focus();
               }}
-              className="mt-2 text-body text-accent underline"
+              className="mt-2 inline-flex min-h-11 items-center px-2 text-body text-accent underline"
             >
               Back from ChatGPT? Paste it in Step 2.
             </button>

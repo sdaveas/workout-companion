@@ -63,10 +63,11 @@ export function CoachChat({
     <section className="mt-4 rounded-xl border border-line bg-surface p-4">
       <h2 className="text-body font-semibold">Discuss it with a coach</h2>
       <p className="mt-1 text-body text-muted">{description}</p>
+      {/* No fill here: both screens pin their own primary (Start / Done) around this section. */}
       {inApp && (
         <a
           href={inApp.to}
-          className="mt-3 flex h-12 w-full items-center justify-center rounded-xl bg-accent text-body font-semibold text-ink"
+          className="mt-3 flex h-12 w-full items-center justify-center rounded-xl border border-line bg-surface text-body font-semibold"
         >
           {inApp.label}
         </a>
@@ -74,7 +75,7 @@ export function CoachChat({
       <button
         type="button"
         onClick={() => void open()}
-        className="mt-3 flex h-12 w-full items-center justify-center rounded-xl border border-line text-body font-semibold text-accent"
+        className="mt-3 flex h-12 w-full items-center justify-center rounded-xl border border-line text-body font-semibold text-muted"
       >
         {openLabel}
       </button>

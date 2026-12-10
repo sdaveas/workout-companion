@@ -413,7 +413,12 @@ export function Coach({ programId }: { programId?: string }) {
             <button
               type="submit"
               disabled={!input.trim() && picked.length === 0}
-              className="h-12 shrink-0 rounded-xl bg-accent px-4 text-body font-semibold text-ink disabled:bg-surface disabled:text-muted"
+              // The proposal card takes the fill while it is on screen; Send waits outlined.
+              className={`h-12 shrink-0 rounded-xl px-4 text-body font-semibold ${
+                proposal
+                  ? 'border border-line disabled:opacity-40'
+                  : 'bg-accent text-ink disabled:bg-surface disabled:text-muted'
+              }`}
             >
               Send
             </button>
@@ -422,7 +427,7 @@ export function Coach({ programId }: { programId?: string }) {
         <button
           type="button"
           onClick={toggleButtons}
-          className="h-10 w-full text-label uppercase tracking-label text-muted"
+          className="min-h-11 w-full text-label uppercase tracking-label text-muted"
         >
           Answer buttons {buttons ? 'on' : 'off'}
         </button>

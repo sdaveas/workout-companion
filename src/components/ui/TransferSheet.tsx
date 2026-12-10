@@ -21,8 +21,8 @@ function Check({
         className="h-4 w-4 accent-accent"
       />
       <span className="min-w-0 flex-1">
-        <span className="block text-sm">{label}</span>
-        <span className="block text-xs text-muted">{hint}</span>
+        <span className="block text-body">{label}</span>
+        <span className="block text-body text-muted">{hint}</span>
       </span>
     </label>
   );
@@ -102,7 +102,7 @@ export function TransferSheet({
           <button
             type="button"
             onClick={() => sheet.current?.close()}
-            className="-my-3 flex min-h-11 min-w-11 items-center justify-center py-3 text-sm text-muted"
+            className="-my-3 flex min-h-11 min-w-11 items-center justify-center py-3 text-body text-muted"
           >
             Cancel
           </button>
@@ -118,7 +118,7 @@ export function TransferSheet({
               type="button"
               aria-pressed={mode === m}
               onClick={() => setMode(m)}
-              className={`h-11 rounded-lg text-sm capitalize ${
+              className={`h-11 rounded-lg text-body capitalize ${
                 mode === m ? 'bg-field font-semibold text-white' : 'text-muted'
               }`}
             >
@@ -127,7 +127,7 @@ export function TransferSheet({
           ))}
         </div>
 
-        <p className="mt-3 text-xs uppercase tracking-widest text-muted">What</p>
+        <p className="mt-3 text-label uppercase tracking-label text-muted">What</p>
         <div className="mt-2 space-y-2">
           <Check
             on={programs}
@@ -138,7 +138,7 @@ export function TransferSheet({
           <Check on={history} label="History" hint="Every finished session" onChange={setHistory} />
         </div>
 
-        <p className="mt-3 text-xs uppercase tracking-widest text-muted">
+        <p className="mt-3 text-label uppercase tracking-label text-muted">
           {mode === 'import' ? 'From' : 'To'}
         </p>
         <div className="mt-2 grid grid-cols-2 gap-2">
@@ -152,7 +152,7 @@ export function TransferSheet({
               if (mode === 'export') void run('file', () => exportParts(parts, 'file', now));
               else fileInput.current?.click();
             }}
-            className="h-12 rounded-xl bg-accent text-sm font-semibold text-ink disabled:opacity-40"
+            className="h-12 rounded-xl bg-accent text-body font-semibold text-ink disabled:opacity-40"
           >
             {busy === 'file' ? 'Working…' : 'File'}
           </button>
@@ -164,12 +164,12 @@ export function TransferSheet({
                 mode === 'export' ? exportParts(parts, 'drive', now) : importFromDrive(parts),
               )
             }
-            className="h-12 rounded-xl border border-line text-sm disabled:opacity-40"
+            className="h-12 rounded-xl border border-line text-body disabled:opacity-40"
           >
             {busy === 'drive' ? 'Working…' : 'Google Drive'}
           </button>
         </div>
-        <p className="mt-2 text-xs text-muted">
+        <p className="mt-2 text-body text-muted">
           A file stays on this device. Google Drive is the only door that leaves the browser.
         </p>
 
@@ -186,14 +186,14 @@ export function TransferSheet({
         />
 
         {result && (
-          <p role="status" className="mt-3 rounded-xl border border-accent/50 px-3 py-2 text-sm">
+          <p role="status" className="mt-3 rounded-xl border border-accent/50 px-3 py-2 text-body">
             {result}
           </p>
         )}
         {error && (
           <p
             role="alert"
-            className="mt-3 rounded-xl border border-danger/50 px-3 py-2 text-sm text-danger"
+            className="mt-3 rounded-xl border border-danger/50 px-3 py-2 text-body text-danger"
           >
             {error}
           </p>
