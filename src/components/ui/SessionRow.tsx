@@ -45,20 +45,20 @@ export function SessionRow({ row, actions = true }: { row: Row; actions?: boolea
   return (
     <li className="flex flex-col gap-1">
       {actions && note && (
-        <p role="status" className="px-1 text-body text-good">
+        <p role="status" className="px-1 text-body text-accent">
           {note}
         </p>
       )}
       <div className="flex items-stretch gap-2">
         <a
           href={`#/summary/${row.id}`}
-          className="card pressable block min-w-0 flex-1 px-4 py-3"
+          className="pressable block min-w-0 flex-1 rounded-xl border border-line bg-surface px-3 py-3"
         >
           <div className="flex items-baseline justify-between gap-3">
             <p className="truncate text-row font-medium">{row.programName}</p>
-            <p className="shrink-0 text-body tabular-nums text-muted">{formatDate(row.finishedAt)}</p>
+            <p className="shrink-0 text-body text-muted">{formatDate(row.finishedAt)}</p>
           </div>
-          <p className="mt-1 text-body tabular-nums text-muted">
+          <p className="mt-1 text-body text-muted">
             {formatDuration(summary.durationMs)} · {summary.setsCompleted} sets
             {summary.volumeKg > 0 && ` · ${Math.round(summary.volumeKg)} kg`}
             {summary.endedEarly && ' · ended early'}
@@ -71,7 +71,7 @@ export function SessionRow({ row, actions = true }: { row: Row; actions?: boolea
             onPointerDown={prepare}
             onFocus={prepare}
             onClick={() => void share()}
-            className="pressable flex w-11 shrink-0 items-center justify-center rounded-2xl border border-line bg-surface text-muted"
+            className="flex w-11 shrink-0 items-center justify-center rounded-xl border border-line bg-surface text-muted"
           >
             <ShareIcon />
           </button>
@@ -84,7 +84,7 @@ export function SessionRow({ row, actions = true }: { row: Row; actions?: boolea
               if (!confirm('Delete this session? It cannot be recovered.')) return;
               void removeSession(row.id);
             }}
-            className="pressable w-11 shrink-0 rounded-2xl border border-line bg-surface text-screen text-danger"
+            className="w-11 shrink-0 rounded-xl border border-line bg-surface text-screen text-danger"
           >
             ×
           </button>

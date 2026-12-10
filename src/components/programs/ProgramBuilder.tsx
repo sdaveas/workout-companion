@@ -48,22 +48,22 @@ export function ProgramBuilder({
 
   return (
     <section className="mt-6">
-      <p className="section-label">
+      <p className="text-label uppercase tracking-label text-muted">
         {initial ? `Editing "${initial.name}"` : 'Build a program'}
       </p>
       <div className="mt-4 space-y-3">
         <label className="block">
-          <span className="section-label">Program name</span>
+          <span className="text-label uppercase tracking-label text-muted">Program name</span>
           <input
             value={draft.name}
             onChange={(e) => patch({ name: e.target.value })}
             placeholder="Workout C"
-            className="field-input mt-1 h-12 w-full rounded-2xl px-3 outline-none focus:ring-2 focus:ring-accent"
+            className="mt-1 h-12 w-full rounded-lg bg-field px-3 outline-none focus:ring-2 focus:ring-accent"
           />
         </label>
 
         <div className="block">
-          <span className="section-label">Days</span>
+          <span className="text-label uppercase tracking-label text-muted">Days</span>
           <div className="mt-1">
             <DayChips days={draft.days} onChange={(days) => patch({ days })} />
           </div>
@@ -81,7 +81,7 @@ export function ProgramBuilder({
           >
             <div className="flex items-start gap-2">
               <label className="block flex-1">
-                <span className="section-label">
+                <span className="text-label uppercase tracking-label text-muted">
                   Exercise {i + 1}
                 </span>
                 <input
@@ -91,7 +91,7 @@ export function ProgramBuilder({
                   value={ex.name}
                   onChange={(e) => patchExercise(i, { name: e.target.value })}
                   placeholder="Type exercise name"
-                  className="field-input mt-1 h-12 w-full rounded-2xl px-3 outline-none focus:ring-2 focus:ring-accent"
+                  className="mt-1 h-12 w-full rounded-lg bg-field px-3 outline-none focus:ring-2 focus:ring-accent"
                 />
               </label>
               <div className="mt-5 flex gap-1">
@@ -100,7 +100,7 @@ export function ProgramBuilder({
                   aria-label={`Move ${ex.name || `exercise ${i + 1}`} up`}
                   disabled={i === 0}
                   onClick={() => moveExercise(i, -1)}
-                  className="pressable h-12 w-11 rounded-full bg-field text-muted disabled:opacity-30"
+                  className="h-12 w-11 rounded-lg bg-field text-muted disabled:opacity-30"
                 >
                   ↑
                 </button>
@@ -109,7 +109,7 @@ export function ProgramBuilder({
                   aria-label={`Move ${ex.name || `exercise ${i + 1}`} down`}
                   disabled={i === draft.exercises.length - 1}
                   onClick={() => moveExercise(i, 1)}
-                  className="pressable h-12 w-11 rounded-full bg-field text-muted disabled:opacity-30"
+                  className="h-12 w-11 rounded-lg bg-field text-muted disabled:opacity-30"
                 >
                   ↓
                 </button>
@@ -117,7 +117,7 @@ export function ProgramBuilder({
                   type="button"
                   aria-label={`Remove ${ex.name || `exercise ${i + 1}`}`}
                   onClick={() => removeExercise(i)}
-                  className="pressable h-12 w-11 rounded-full bg-field text-danger"
+                  className="h-12 w-11 rounded-lg bg-field text-danger"
                 >
                   ×
                 </button>
@@ -150,14 +150,14 @@ export function ProgramBuilder({
 
             <div className="mt-3 grid grid-cols-3 gap-2">
               <label className="block">
-                <span className="block whitespace-nowrap text-center section-label">Weight kg</span>
+                <span className="block whitespace-nowrap text-center text-label uppercase tracking-label text-muted">Weight kg</span>
                 <input
                   inputMode="decimal"
                   value={ex.weightKg}
                   onChange={(e) => patchExercise(i, { weightKg: e.target.value })}
                   onFocus={(e) => e.currentTarget.select()}
                   placeholder="Body"
-                  className="field-input mt-1 h-11 w-full rounded-xl px-2 text-center tabular-nums outline-none focus:ring-2 focus:ring-accent"
+                  className="mt-1 h-11 w-full rounded-lg bg-field px-2 text-center tabular-nums outline-none focus:ring-2 focus:ring-accent"
                 />
               </label>
               <Num
@@ -179,7 +179,7 @@ export function ProgramBuilder({
                 type="checkbox"
                 checked={ex.perHand}
                 onChange={(e) => patchExercise(i, { perHand: e.target.checked })}
-                className="h-6 w-6 shrink-0 appearance-none rounded-md border border-line bg-field accent-accent checked:border-accent checked:bg-accent"
+                className="h-6 w-6 shrink-0 appearance-none rounded border border-line bg-field accent-accent checked:border-accent checked:bg-accent"
               />
               Repeat for each hand
             </label>
@@ -199,7 +199,7 @@ export function ProgramBuilder({
         type="button"
         disabled={!ready}
         onClick={() => void create()}
-        className="pressable mt-4 h-12 w-full rounded-full border border-line text-[15px] font-semibold disabled:text-muted"
+        className="mt-4 h-12 w-full rounded-xl border border-line text-body font-semibold text-accent disabled:text-muted"
       >
         {initial ? 'Update program' : 'Create program'}
       </button>

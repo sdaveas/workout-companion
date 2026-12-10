@@ -40,13 +40,13 @@ export function ScreenHeader({
             // (dropping an unstarted session). Preventing the default here would
             // leave the back control dead.
             onClick={back.onSelect}
-            className="pressable flex h-11 min-w-11 shrink-0 items-center justify-center gap-0.5 rounded-full px-2 text-body text-muted"
+            className="pressable flex h-11 min-w-11 shrink-0 items-center justify-center gap-1 rounded-xl border border-line px-3 text-body text-muted"
           >
-            <span aria-hidden className="text-base leading-none">←</span>
+            <span aria-hidden>←</span>
             {!back.compact && <span>{back.label}</span>}
           </a>
         )}
-        <div className="min-w-0 flex-1 text-screen font-semibold">{title}</div>
+        <div className="min-w-0 flex-1">{title}</div>
         {actions && <div className="flex shrink-0 gap-2">{actions}</div>}
       </div>
       {children}

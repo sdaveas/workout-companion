@@ -12,7 +12,7 @@ export function InstallHint() {
 
   return (
     <section className="mt-8 border-t border-line pt-4">
-      <p className="section-label">Install</p>
+      <p className="text-label uppercase tracking-label text-muted">Install</p>
       <p className="mt-2 text-body">
         In Safari: Share → <span className="text-white">Add to Home Screen</span>. Works
         offline after the first load.

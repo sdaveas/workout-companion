@@ -41,10 +41,10 @@ const BREAK_LIST_MAX = 3;
 const HAND_TICK_MS = 600;
 
 const TRANSPORT_BTN =
-  'pressable flex h-12 flex-1 items-center justify-center rounded-full border text-body font-semibold disabled:opacity-40';
+  'flex h-12 flex-1 items-center justify-center rounded-xl border font-gym text-body disabled:opacity-40';
 
 /** The primary action keeps the same size and type in every stage of the session. */
-const PRIMARY_BTN = 'h-14 w-full font-semibold text-row';
+const PRIMARY_BTN = 'h-14 w-full font-gym text-row';
 
 /** "6–10", or just "6" when the prescription is a single number. */
 const repsText = (r: { min: number; max: number }) => (r.min === r.max ? `${r.min}` : `${r.min}–${r.max}`);
@@ -92,9 +92,9 @@ function SessionMenu({
       onClick={(e) => {
         if (e.target === e.currentTarget) e.currentTarget.close();
       }}
-      className="mx-auto mb-[max(1rem,env(safe-area-inset-bottom))] mt-auto w-[calc(100%-2.5rem)] max-w-md rounded-3xl border border-line bg-surface p-0 text-white"
+      className="mx-auto mb-[max(1rem,env(safe-area-inset-bottom))] mt-auto w-[calc(100%-2.5rem)] max-w-md rounded-2xl border border-line bg-surface p-0 text-white"
     >
-      <div className="p-3">
+      <div className="p-2">
         <MenuGroup label="Modes">
           {canKeepAwake() && (
             <MenuRow
@@ -124,7 +124,7 @@ function SessionMenu({
             type="button"
             disabled={!started}
             onClick={onRestart}
-            className="pressable flex h-12 w-full items-center rounded-2xl px-3 text-left text-body text-danger disabled:text-muted disabled:opacity-50"
+            className="flex h-12 w-full items-center rounded-xl px-3 text-left text-body text-danger disabled:text-muted disabled:opacity-50"
           >
             Restart
           </button>
@@ -132,7 +132,7 @@ function SessionMenu({
             type="button"
             disabled={!started}
             onClick={onEnd}
-            className="pressable flex h-12 w-full items-center rounded-2xl px-3 text-left text-body text-danger disabled:text-muted disabled:opacity-50"
+            className="flex h-12 w-full items-center rounded-xl px-3 text-left text-body text-danger disabled:text-muted disabled:opacity-50"
           >
             End session
           </button>
@@ -146,7 +146,7 @@ function SessionMenu({
 function MenuGroup({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="mt-1 first:mt-0">
-      <p className="px-3 pb-1 pt-2 section-label">{label}</p>
+      <p className="px-3 pb-1 pt-2 text-label uppercase tracking-label text-muted">{label}</p>
       {children}
     </div>
   );
@@ -173,13 +173,13 @@ function MenuRow({
       type="button"
       aria-pressed={on}
       onClick={onClick}
-      className={`pressable flex h-12 w-full items-center justify-between rounded-2xl pr-3 text-left text-body ${
+      className={`flex h-12 w-full items-center justify-between rounded-xl pr-3 text-left text-body ${
         sub ? 'pl-7 text-muted' : 'pl-3'
       }`}
     >
       <span>{label}</span>
       <span
-        className={`text-label font-semibold ${
+        className={`font-gym text-label ${
           note ? 'text-danger' : on ? 'text-accent' : 'text-muted'
         }`}
       >
@@ -223,14 +223,14 @@ function ResultEdit({
   return (
     <div className="absolute inset-0 z-40 flex flex-col overflow-y-auto bg-ink px-5 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-[max(1rem,env(safe-area-inset-top))]">
       <div className="flex items-center justify-between">
-        <p className="section-label">
+        <p className="text-label uppercase tracking-label text-muted">
           {mode === 'set' ? 'Correct the set' : 'Correct the exercise'}
         </p>
         <button
           type="button"
           aria-label="Close"
           onClick={onClose}
-          className="icon-btn pressable text-screen"
+          className="flex h-11 w-11 items-center justify-center rounded-xl border border-line text-screen text-muted"
         >
           ×
         </button>
@@ -242,7 +242,7 @@ function ResultEdit({
           : 'What you actually did, set by set'}
       </p>
 
-      <div className="card mt-4 px-4 py-2">
+      <div className="mt-4 rounded-2xl border border-line bg-surface px-4 py-2">
         {mode === 'set' ? (
           <SetEntry exercise={exercise} draft={draft} onChange={setDraft} />
         ) : (
@@ -300,7 +300,7 @@ function ExerciseOverview({
 }) {
   return (
     <div data-testid="overview" className={className}>
-      <p className="section-label">Up next</p>
+      <p className="text-label uppercase tracking-label text-muted">Up next</p>
       <ul className="mt-1 divide-y divide-line">
         {exercises.map((next, i) => {
           const active = next.id === activeId;
@@ -320,7 +320,7 @@ function ExerciseOverview({
               >
                 {next.name}
               </span>
-              <span className="shrink-0 text-body tabular-nums text-muted">
+              <span className="shrink-0 text-body text-muted">
                 {next.sets} × {repsText(next.reps)} · {formatWeight(next.weightKg, next.perHand)}
               </span>
             </li>
@@ -355,7 +355,7 @@ function SetPips({ sets, current, perHand }: { sets: SetRecord[]; current: numbe
   const position = formatSetNumber(perHand, current + 1, sets.length);
   return (
     <div role="img" aria-label={`Set ${position}`} className="flex shrink-0 items-center gap-2">
-      <span className="section-label">Sets</span>
+      <span className="text-label uppercase tracking-label text-muted">Sets</span>
       <span className="flex gap-1">
         {pips.map((color, i) => (
           <span key={i} className={`h-1.5 w-4 rounded-full ${color}`} />
@@ -715,7 +715,7 @@ export function ActiveWorkout() {
         }}
         title={
           <div>
-            <p className="truncate section-label">
+            <p className="truncate text-label uppercase tracking-label text-muted">
               {state.program.name}
             </p>
             {!isReady && <p className="truncate text-body tabular-nums text-muted">{metaLine}</p>}
@@ -733,8 +733,8 @@ export function ActiveWorkout() {
                 type="button"
                 aria-label={state.status === 'paused' ? 'Resume' : 'Pause'}
                 onClick={() => dispatch({ type: state.status === 'paused' ? 'RESUME' : 'PAUSE' })}
-                className={`icon-btn pressable ${
-                  state.status === 'paused' ? 'text-accent' : ''
+                className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border ${
+                  state.status === 'paused' ? 'border-line text-accent' : 'border-line text-muted'
                 }`}
               >
                 {state.status === 'paused' ? <PlayIcon /> : <PauseIcon />}
@@ -745,7 +745,7 @@ export function ActiveWorkout() {
               aria-label="Settings"
               aria-haspopup="dialog"
               onClick={() => menuDialog.current?.showModal()}
-              className="icon-btn pressable"
+              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-line text-muted"
             >
               <GearIcon />
             </button>
@@ -797,7 +797,7 @@ export function ActiveWorkout() {
           {announcement}
         </p>
         <div className="flex shrink-0 items-center justify-between gap-2">
-          <p className="section-label">{kicker}</p>
+          <p className="text-label uppercase tracking-label text-muted">{kicker}</p>
           {(inSet || isReady) && exercise && exercise.sets > 1 && record && (
             <SetPips sets={record.sets} current={state.currentSetIndex} perHand={exercise.perHand} />
           )}
@@ -813,13 +813,13 @@ export function ActiveWorkout() {
           {state.status === 'exercise_active' && auto && (
             <>
               <Button
-                className="ml-auto h-10 px-3"
+                className="ml-auto h-10 px-2.5 font-gym"
                 onClick={() => dispatch({ type: 'EXTEND_STAGE', seconds: -15 })}
               >
                 −15s
               </Button>
               <Button
-                className="h-10 px-3"
+                className="h-10 px-2.5 font-gym"
                 onClick={() => dispatch({ type: 'EXTEND_STAGE', seconds: 15 })}
               >
                 +15s
@@ -831,13 +831,13 @@ export function ActiveWorkout() {
             restLeft > 0 && (
               <>
                 <Button
-                  className="ml-auto h-10 px-3"
+                  className="ml-auto h-10 px-2.5 font-gym"
                   onClick={() => dispatch({ type: 'ADJUST_REST', seconds: -15 })}
                 >
                   −15s
                 </Button>
                 <Button
-                  className="h-10 px-3"
+                  className="h-10 px-2.5 font-gym"
                   onClick={() => dispatch({ type: 'ADJUST_REST', seconds: 15 })}
                 >
                   +15s
@@ -860,7 +860,7 @@ export function ActiveWorkout() {
                 ref={howToTrigger}
                 aria-label="How to do it"
                 onClick={() => howToDialog.current?.showModal()}
-                className="icon-btn pressable font-serif text-screen italic"
+                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-line font-serif text-screen italic text-muted"
               >
                 i
               </button>
@@ -870,7 +870,7 @@ export function ActiveWorkout() {
         {/* A manual set already says this: the reps are the big number, the weight is in
             the stepper. Auto (a clock up there) and the preview still need the line. */}
         {(inSet || isReady) && exercise && bigSlot !== repsText(exercise.reps) && (
-          <p className="shrink-0 truncate text-body tabular-nums text-muted">
+          <p className="shrink-0 truncate text-body text-muted">
             {repsText(exercise.reps)} · {formatWeight(exercise.weightKg, exercise.perHand)}
           </p>
         )}
@@ -880,7 +880,7 @@ export function ActiveWorkout() {
             {handRows.map((hand) => (
               <div
                 key={hand.setNumber}
-                className={`flex items-center justify-between rounded-full border px-3 py-1.5 text-body ${
+                className={`flex items-center justify-between rounded-xl border px-3 py-1.5 text-body ${
                   hand.completed || (flashDone && hand.side === side)
                     ? 'border-accent text-accent'
                     : 'border-line text-muted'
@@ -913,7 +913,7 @@ export function ActiveWorkout() {
         )}
 
         {exercise && state.draft && state.status === 'exercise_active' && (
-          <div data-testid="stepper" className="card mt-2 shrink-0 px-3 py-1">
+          <div data-testid="stepper" className="mt-2 shrink-0 rounded-2xl border border-line bg-surface px-3 py-1">
             <SetEntry
               compact
               exercise={exercise}
@@ -929,7 +929,7 @@ export function ActiveWorkout() {
         {exercise && lastSet?.completed && record && (
           <Button
             data-testid="edit-result"
-            className="mt-2 h-11 shrink-0 tabular-nums"
+            className="mt-2 h-11 shrink-0"
             onClick={() => setEditing('set')}
           >
             {`Edit set ${formatSet(lastSet.side, lastSet.setNumber, record.sets.length)}`}
@@ -949,7 +949,7 @@ export function ActiveWorkout() {
                 <p className="text-row font-semibold">
                   {`Next · set ${formatSet(side, state.currentSetIndex + 1, record?.sets.length ?? 0)}`}
                 </p>
-                <p className="truncate text-body tabular-nums text-muted">
+                <p className="truncate text-body text-muted">
                   {exercise.name} · {repsText(exercise.reps)} reps
                 </p>
               </div>
@@ -976,7 +976,7 @@ export function ActiveWorkout() {
             {exercise && doneSets > 0 && (
               <Button
                 data-testid="edit-result"
-                className="mt-2 h-11 shrink-0 tabular-nums"
+                className="mt-2 h-11 shrink-0"
                 onClick={() => setEditing('exercise')}
               >
                 {`Edit ${exercise.name} · ${doneSets} × ${doneReps}`}
@@ -995,7 +995,7 @@ export function ActiveWorkout() {
               activeId={nextExercise.id}
             />
             {laterCount > 0 && (
-              <p className="shrink-0 pt-1 text-body tabular-nums text-muted [@media(max-height:948px)]:hidden">
+              <p className="shrink-0 pt-1 text-body text-muted [@media(max-height:948px)]:hidden">
                 +{laterCount} more
               </p>
             )}
@@ -1085,7 +1085,7 @@ export function ActiveWorkout() {
         )}
 
         {state.status === 'paused' && (
-          <Button variant="primary" className={PRIMARY_BTN} onClick={() => dispatch({ type: 'RESUME' })}>
+          <Button variant="primary" className="h-14 w-full font-gym text-row" onClick={() => dispatch({ type: 'RESUME' })}>
             Resume
           </Button>
         )}
@@ -1142,17 +1142,17 @@ export function ActiveWorkout() {
         onClick={(e) => {
           if (e.target === e.currentTarget) e.currentTarget.close();
         }}
-        className="mx-auto mb-[max(1rem,env(safe-area-inset-bottom))] mt-auto w-[calc(100%-2.5rem)] max-w-md rounded-3xl border border-line bg-surface p-0 text-white"
+        className="mx-auto mb-[max(1rem,env(safe-area-inset-bottom))] mt-auto w-[calc(100%-2.5rem)] max-w-md rounded-2xl border border-line bg-surface p-0 text-white"
       >
-        <div className="p-5">
+        <div className="p-4">
           <p className="mb-3 text-body font-semibold">End this session?</p>
           <div className="flex gap-2">
-            <Button className="flex-1" onClick={() => dispatch({ type: 'FINISH' })}>
+            <Button className="flex-1 font-gym" onClick={() => dispatch({ type: 'FINISH' })}>
               Finish &amp; save
             </Button>
             <Button
               variant="danger"
-              className="flex-1"
+              className="flex-1 font-gym"
               onClick={() => {
                 if (confirm('Abandon this session? It will not appear in history.')) {
                   dispatch({ type: 'ABANDON' });
@@ -1215,7 +1215,7 @@ export function ActiveWorkout() {
           <div className="flex h-full flex-col overflow-y-auto px-5 pb-6 pt-[max(1rem,env(safe-area-inset-top))]">
             <div className="flex items-center justify-between">
               <h2 className="text-screen font-semibold">{exercise.name}</h2>
-              <Button className="h-11" onClick={() => howToDialog.current?.close()}>
+              <Button className="h-11 font-gym" onClick={() => howToDialog.current?.close()}>
                 Close
               </Button>
             </div>

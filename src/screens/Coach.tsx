@@ -293,18 +293,18 @@ export function Coach({ programId }: { programId?: string }) {
             ? { to: `#/program/${program.id}`, label: 'Program', compact: true }
             : { to: '#/', label: 'Home', compact: true }
         }
-        title={<h1 className="text-screen font-semibold">Coach</h1>}
+        title={<h1 className="text-label font-semibold uppercase tracking-label">Coach</h1>}
       />
 
       {programId && !program && (
-        <p className="mt-4 card px-4 py-3 text-body text-muted">
+        <p className="mt-4 rounded-xl border border-line bg-surface px-4 py-3 text-body text-muted">
           {programs.length === 0 ? 'No program is saved here yet.' : 'That program is not saved here.'}
         </p>
       )}
 
       <section className="mt-4 space-y-3" aria-live="polite">
         {messages.length === 0 && !busy && (
-          <p className="card px-4 py-3 text-body text-muted">
+          <p className="rounded-xl border border-line bg-surface px-4 py-3 text-body text-muted">
             Ask about days, equipment or what a program should change. The coach proposes a program;
             this screen shows what it would change, and nothing is saved until you tap Apply.
           </p>
@@ -312,7 +312,7 @@ export function Coach({ programId }: { programId?: string }) {
 
         {messages.map((turn, i) =>
           turn.content === brief ? (
-            <p key={i} className="section-label">
+            <p key={i} className="text-label uppercase tracking-label text-muted">
               {program ? `Focus: ${program.name} · ` : ''}all programs and recent history
             </p>
           ) : (
@@ -321,7 +321,7 @@ export function Coach({ programId }: { programId?: string }) {
         )}
 
         {streaming && <Bubble role="assistant" text={streaming} caret buttons={buttons} />}
-        {busy && !streaming && <p className="text-body tabular-nums text-muted">Thinking…</p>}
+        {busy && !streaming && <p className="text-body text-muted">Thinking…</p>}
 
         {choices.length > 0 && (
           <div role="group" aria-label="Choose a reply" className="flex flex-wrap gap-2 pt-1">
@@ -335,8 +335,8 @@ export function Coach({ programId }: { programId?: string }) {
                   onClick={() =>
                     setPicked(on ? picked.filter((c) => c !== choice) : [...picked, choice])
                   }
-                  className={`pressable min-h-11 rounded-full border px-4 text-body font-medium ${
-                    on ? 'border-accent bg-accent text-ink' : 'border-line bg-surface'
+                  className={`min-h-11 rounded-full border px-4 text-body font-medium ${
+                    on ? 'border-accent bg-accent text-ink' : 'border-accent/60 bg-surface'
                   }`}
                 >
                   {choice}
@@ -350,7 +350,7 @@ export function Coach({ programId }: { programId?: string }) {
       {error && (
         <p
           role="alert"
-          className="mt-4 whitespace-pre-line rounded-2xl border border-danger/40 bg-danger/10 px-3 py-2 text-body text-danger"
+          className="mt-4 whitespace-pre-line rounded-lg border border-danger/40 bg-danger/10 px-3 py-2 text-body text-danger"
         >
           {error}
         </p>
@@ -367,7 +367,7 @@ export function Coach({ programId }: { programId?: string }) {
       )}
 
       {!navigator.onLine && (
-        <p className="mt-4 card px-4 py-3 text-body text-muted">
+        <p className="mt-4 rounded-xl border border-line bg-surface px-4 py-3 text-body text-muted">
           You are offline. The coach needs a connection — everything else in the app works without
           one.
         </p>
@@ -399,13 +399,13 @@ export function Coach({ programId }: { programId?: string }) {
             aria-label="Message to the coach"
             placeholder="Ask the coach, or describe a program"
             rows={2}
-            className="field-input max-h-40 min-h-12 flex-1 resize-none rounded-2xl border border-line px-3 py-3 text-body outline-none placeholder:text-muted focus:ring-2 focus:ring-accent"
+            className="max-h-40 min-h-12 flex-1 resize-none rounded-xl border border-line bg-field px-3 py-3 text-body outline-none placeholder:text-muted focus:ring-2 focus:ring-accent"
           />
           {busy ? (
             <button
               type="button"
               onClick={() => abort.current?.abort()}
-              className="pressable h-12 shrink-0 rounded-full border border-line px-4 text-body font-semibold"
+              className="h-12 shrink-0 rounded-xl border border-line px-4 text-body font-semibold"
             >
               Stop
             </button>
@@ -414,7 +414,7 @@ export function Coach({ programId }: { programId?: string }) {
               type="submit"
               disabled={!input.trim() && picked.length === 0}
               // The proposal card takes the fill while it is on screen; Send waits outlined.
-              className={`pressable h-12 shrink-0 rounded-full px-4 text-[15px] font-semibold ${
+              className={`h-12 shrink-0 rounded-xl px-4 text-body font-semibold ${
                 proposal
                   ? 'border border-line disabled:opacity-40'
                   : 'bg-accent text-ink disabled:bg-surface disabled:text-muted'
@@ -427,7 +427,7 @@ export function Coach({ programId }: { programId?: string }) {
         <button
           type="button"
           onClick={toggleButtons}
-          className="min-h-11 w-full section-label"
+          className="min-h-11 w-full text-label uppercase tracking-label text-muted"
         >
           Answer buttons {buttons ? 'on' : 'off'}
         </button>
@@ -454,8 +454,8 @@ function Bubble({
   return (
     <div className={`flex ${mine ? 'justify-end' : 'justify-start'}`}>
       <p
-        className={`max-w-[85%] whitespace-pre-wrap break-words rounded-2xl px-4 py-3 text-body ${
-          mine ? 'bg-accent text-ink' : 'card'
+        className={`max-w-[85%] whitespace-pre-wrap break-words rounded-xl px-3 py-2 text-body ${
+          mine ? 'bg-accent text-ink' : 'border border-line bg-surface'
         }`}
       >
         {shown}
@@ -501,7 +501,7 @@ const FIELD: Record<ChangePart['field'], string> = {
 /** One change, read as a before and an after rather than as a sentence. */
 function ChangeLine({ change }: { change: ChangeItem }) {
   if (change.kind === 'reordered') {
-    return <p className="text-body tabular-nums text-muted">{change.text}</p>;
+    return <p className="text-body text-muted">{change.text}</p>;
   }
 
   return (
@@ -518,8 +518,8 @@ function ChangeLine({ change }: { change: ChangeItem }) {
       )}
       {change.parts ? (
         change.parts.map((part) => (
-          <p key={part.field} className="flex items-baseline gap-2 text-body tabular-nums">
-            <span className="w-14 shrink-0 section-label">
+          <p key={part.field} className="flex items-baseline gap-2 text-body">
+            <span className="w-14 shrink-0 text-label uppercase tracking-label text-muted">
               {FIELD[part.field]}
             </span>
             <span>
@@ -567,12 +567,12 @@ export function ProposalCard({
   const sets = program.exercises.reduce((n, e) => n + e.sets, 0);
 
   return (
-    <section className="mt-4 card border-accent/50">
-      <p className="section-label">
+    <section className="mt-4 rounded-xl border border-accent/50 bg-surface p-4">
+      <p className="text-label uppercase tracking-label text-muted">
         {replaces ? 'That is a change to a saved program' : 'That is a new program'}
       </p>
       <h2 className="mt-1 text-screen font-semibold">{program.name}</h2>
-      <p className="text-body tabular-nums text-muted">
+      <p className="text-body text-muted">
         {program.exercises.length} exercise{program.exercises.length === 1 ? '' : 's'} · {sets} set
         {sets === 1 ? '' : 's'} · {formatDays(program.scheduleDays)}
       </p>
@@ -582,7 +582,7 @@ export function ProposalCard({
           {program.exercises.map((e) => (
             <Row key={e.id} name={e.name} thumb>
               <p className="truncate text-row font-medium">{e.name}</p>
-              <p className="text-body tabular-nums text-muted">
+              <p className="text-body text-muted">
                 {e.sets}×{repsLabel(e.reps.min, e.reps.max)}
                 {e.weightKg != null && ` · ${weightLabel(e.weightKg, e.perHand)}`}
               </p>
@@ -590,8 +590,8 @@ export function ProposalCard({
           ))}
         </ul>
       ) : (
-        <div className="mt-3 rounded-2xl border border-line bg-field px-3 py-2">
-          <p className="section-label">What changes</p>
+        <div className="mt-3 rounded-lg border border-line bg-field px-3 py-2">
+          <p className="text-label uppercase tracking-label text-muted">What changes</p>
           {changes.length === 0 ? (
             <p className="mt-1 text-body text-muted">
               Nothing. This is the program as it is saved here.
@@ -633,7 +633,7 @@ export function ProposalCard({
         type="button"
         disabled={saving}
         onClick={onApply}
-        className="pressable mt-3 h-12 w-full rounded-full bg-accent text-[15px] font-semibold text-ink disabled:bg-surface disabled:text-muted"
+        className="mt-3 h-12 w-full rounded-xl bg-accent text-body font-semibold text-ink disabled:bg-surface disabled:text-muted"
       >
         {saving ? 'Saving…' : replaces ? `Update "${replaces.name}"` : 'Add to my programs'}
       </button>
@@ -641,14 +641,14 @@ export function ProposalCard({
         <button
           type="button"
           onClick={onDiscard}
-          className="pressable h-11 flex-1 rounded-full border border-line text-body text-muted"
+          className="h-11 flex-1 rounded-xl border border-line text-body text-muted"
         >
           Discard
         </button>
         <button
           type="button"
           onClick={onChange}
-          className="pressable h-11 flex-1 rounded-full border border-line text-body"
+          className="h-11 flex-1 rounded-xl border border-line text-body"
         >
           Ask for changes
         </button>

@@ -85,7 +85,7 @@ export function ExercisePicker({
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="pressable h-12 w-full rounded-full border border-line text-body font-semibold"
+        className="h-12 w-full rounded-xl border border-line text-body font-semibold text-accent"
       >
         + Add exercise
       </button>
@@ -107,7 +107,7 @@ export function ExercisePicker({
               type="button"
               aria-label="Close"
               onClick={() => setOpen(false)}
-              className="pressable -mr-2 grid h-11 w-11 place-items-center rounded-full text-screen text-muted"
+              className="-mr-2 grid h-11 w-11 place-items-center rounded-full text-screen text-muted"
             >
               ×
             </button>
@@ -120,7 +120,7 @@ export function ExercisePicker({
           aria-label="Search exercises"
           placeholder={`Search ${EXERCISE_LIBRARY.length} exercises…`}
           autoComplete="off"
-          className="field-input mt-2 h-12 w-full shrink-0 rounded-2xl px-3 outline-none focus:ring-2 focus:ring-accent"
+          className="mt-2 h-12 w-full shrink-0 rounded-lg bg-field px-3 outline-none focus:ring-2 focus:ring-accent"
         />
 
       <div
@@ -136,7 +136,7 @@ export function ExercisePicker({
               type="button"
               aria-pressed={on}
               onClick={() => toggle(group)}
-              className={`pressable min-h-11 rounded-full border px-3 text-label ${
+              className={`min-h-11 rounded-full border px-3 text-label ${
                 on ? 'border-accent bg-accent font-semibold text-ink' : 'border-line text-muted'
               }`}
             >
@@ -152,7 +152,7 @@ export function ExercisePicker({
           setOpen(false);
           onNew();
         }}
-        className="pressable mt-3 h-11 w-full shrink-0 rounded-full border border-dashed border-line text-body text-muted"
+        className="mt-3 h-11 w-full shrink-0 rounded-xl border border-dashed border-line text-body text-muted"
       >
         + New exercise (my own)
       </button>
@@ -164,7 +164,7 @@ export function ExercisePicker({
       ) : (
         <ul
           aria-label="Exercises"
-          className="mt-3 min-h-0 flex-1 divide-y divide-line overflow-y-auto rounded-2xl border border-line"
+          className="mt-3 min-h-0 flex-1 divide-y divide-line overflow-y-auto rounded-xl border border-line"
         >
           {rows.map((e) => (
             <li
@@ -212,7 +212,7 @@ export function ExercisePicker({
           role="status"
           className="pointer-events-none fixed inset-x-0 bottom-0 z-40 mx-auto max-w-md px-4 pb-[max(1rem,env(safe-area-inset-bottom))]"
         >
-          <span className="block rounded-full bg-field px-4 py-2 text-center text-body font-medium text-good shadow-lg ring-1 ring-line">
+          <span className="block rounded-xl bg-field px-3 py-2 text-center text-body text-accent shadow-lg ring-1 ring-line">
             {added.name} added
           </span>
         </p>
@@ -226,7 +226,7 @@ export function ExercisePicker({
         onClick={(e) => {
           if (e.target === e.currentTarget) setPreview(null);
         }}
-        className="m-0 mt-auto max-h-[85vh] w-full max-w-none overflow-y-auto rounded-t-3xl border-t border-line bg-surface p-5 pb-6 text-[#f5f6f7]"
+        className="m-0 mt-auto max-h-[85vh] w-full max-w-none overflow-y-auto rounded-t-2xl border-t border-line bg-surface p-4 pb-6 text-[#f5f6f7]"
       >
         {preview && (
           <div>
@@ -242,7 +242,7 @@ export function ExercisePicker({
                 type="button"
                 aria-label="Close"
                 onClick={() => setPreview(null)}
-                className="pressable -mr-1 -mt-1 grid h-11 w-11 shrink-0 place-items-center rounded-full text-screen text-muted"
+                className="-mr-1 -mt-1 grid h-11 w-11 shrink-0 place-items-center rounded-full text-screen text-muted"
               >
                 ×
               </button>
@@ -254,7 +254,7 @@ export function ExercisePicker({
               </div>
             )}
 
-            <p className="section-label mt-3 tabular-nums">
+            <p className="mt-3 text-label uppercase tracking-label text-muted">
               {preview.sets} × {preview.repsMin}
               {preview.repsMax > preview.repsMin ? `–${preview.repsMax}` : ''}
               {' · '}
@@ -262,7 +262,7 @@ export function ExercisePicker({
               {preview.perHand && ' · each side'}
             </p>
 
-            <h3 className="mt-4 section-label">
+            <h3 className="mt-4 text-label uppercase tracking-label text-muted">
               {preview.howto ? 'How to do it' : `Basic ${preview.pattern ?? 'movement'} pattern`}
             </h3>
             <ol className="mt-1 list-decimal space-y-1 pl-5 text-body">
@@ -274,7 +274,7 @@ export function ExercisePicker({
             <button
               type="button"
               onClick={() => add(preview.name)}
-              className="pressable mt-4 h-12 w-full rounded-full bg-accent text-[15px] font-semibold text-ink"
+              className="mt-4 h-12 w-full rounded-xl bg-accent font-semibold text-ink"
             >
               Add {preview.name}
             </button>

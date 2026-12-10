@@ -13,7 +13,7 @@ function Check({
   onChange: (next: boolean) => void;
 }) {
   return (
-    <label className="flex h-14 cursor-pointer items-center gap-3 rounded-2xl border border-line px-4">
+    <label className="flex h-14 cursor-pointer items-center gap-3 rounded-xl border border-line px-4">
       <input
         type="checkbox"
         checked={on}
@@ -94,9 +94,9 @@ export function TransferSheet({
       onClick={(event) => {
         if (event.target === event.currentTarget) event.currentTarget.close();
       }}
-      className="mx-auto mb-[max(1rem,env(safe-area-inset-bottom))] mt-auto w-[calc(100%-2.5rem)] max-w-md rounded-3xl border border-line bg-surface p-0 [&::backdrop]:bg-black/60"
+      className="mx-auto mb-[max(1rem,env(safe-area-inset-bottom))] mt-auto w-[calc(100%-2.5rem)] max-w-md rounded-2xl border border-line bg-surface p-0 [&::backdrop]:bg-black/60"
     >
-      <div className="p-5">
+      <div className="p-4">
         <div className="flex items-baseline justify-between">
           <h2 className="text-label font-semibold uppercase tracking-label">Data</h2>
           <button
@@ -111,14 +111,14 @@ export function TransferSheet({
         {/* U13: the screen used to offer two unlabelled arrows for this. One control
             opens the sheet; the direction is a choice you can see and change here.
             Not an accent fill — inside this sheet the fill belongs to the door. */}
-        <div className="mt-3 grid grid-cols-2 gap-1 rounded-full border border-line p-1">
+        <div className="mt-3 grid grid-cols-2 gap-1 rounded-xl border border-line p-1">
           {(['import', 'export'] as const).map((m) => (
             <button
               key={m}
               type="button"
               aria-pressed={mode === m}
               onClick={() => setMode(m)}
-              className={`pressable h-11 rounded-full text-body capitalize ${
+              className={`h-11 rounded-lg text-body capitalize ${
                 mode === m ? 'bg-field font-semibold text-white' : 'text-muted'
               }`}
             >
@@ -127,7 +127,7 @@ export function TransferSheet({
           ))}
         </div>
 
-        <p className="mt-3 section-label">What</p>
+        <p className="mt-3 text-label uppercase tracking-label text-muted">What</p>
         <div className="mt-2 space-y-2">
           <Check
             on={programs}
@@ -138,7 +138,7 @@ export function TransferSheet({
           <Check on={history} label="History" hint="Every finished session" onChange={setHistory} />
         </div>
 
-        <p className="mt-3 section-label">
+        <p className="mt-3 text-label uppercase tracking-label text-muted">
           {mode === 'import' ? 'From' : 'To'}
         </p>
         <div className="mt-2 grid grid-cols-2 gap-2">
@@ -152,7 +152,7 @@ export function TransferSheet({
               if (mode === 'export') void run('file', () => exportParts(parts, 'file', now));
               else fileInput.current?.click();
             }}
-            className="pressable h-12 rounded-full bg-accent text-[15px] font-semibold text-ink disabled:opacity-40"
+            className="h-12 rounded-xl bg-accent text-body font-semibold text-ink disabled:opacity-40"
           >
             {busy === 'file' ? 'Working…' : 'File'}
           </button>
@@ -164,7 +164,7 @@ export function TransferSheet({
                 mode === 'export' ? exportParts(parts, 'drive', now) : importFromDrive(parts),
               )
             }
-            className="pressable h-12 rounded-full border border-line text-body disabled:opacity-40"
+            className="h-12 rounded-xl border border-line text-body disabled:opacity-40"
           >
             {busy === 'drive' ? 'Working…' : 'Google Drive'}
           </button>
@@ -186,14 +186,14 @@ export function TransferSheet({
         />
 
         {result && (
-          <p role="status" className="mt-3 rounded-2xl border border-accent/50 px-3 py-2 text-body">
+          <p role="status" className="mt-3 rounded-xl border border-accent/50 px-3 py-2 text-body">
             {result}
           </p>
         )}
         {error && (
           <p
             role="alert"
-            className="mt-3 rounded-2xl border border-danger/50 px-3 py-2 text-body text-danger"
+            className="mt-3 rounded-xl border border-danger/50 px-3 py-2 text-body text-danger"
           >
             {error}
           </p>

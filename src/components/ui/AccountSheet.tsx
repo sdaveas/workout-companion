@@ -118,11 +118,11 @@ export function AccountSheet({ onClose }: { onClose: () => void }) {
       onClick={(event) => {
         if (event.target === event.currentTarget) event.currentTarget.close();
       }}
-      className="mx-auto mb-[max(1rem,env(safe-area-inset-bottom))] mt-auto w-[calc(100%-2.5rem)] max-w-md rounded-3xl border border-line bg-surface p-0 [&::backdrop]:bg-black/60"
+      className="mx-auto mb-[max(1rem,env(safe-area-inset-bottom))] mt-auto w-[calc(100%-2.5rem)] max-w-md rounded-2xl border border-line bg-surface p-0 [&::backdrop]:bg-black/60"
     >
       {/* No aria-busy on the container: it would tell AT to hold the live status below
           until the busy state clears, which is exactly when its text empties again. */}
-      <div className="p-5">
+      <div className="p-4">
         <div className="flex items-baseline justify-between">
           <h2 className="text-label font-semibold uppercase tracking-label">Account</h2>
           <button
@@ -143,11 +143,11 @@ export function AccountSheet({ onClose }: { onClose: () => void }) {
           <p className="mt-3 flex h-12 items-center text-body text-muted">Checking…</p>
         ) : user ? (
           <>
-            <div className="mt-3 flex h-14 items-center rounded-2xl border border-line px-4">
+            <div className="mt-3 flex h-14 items-center rounded-xl border border-line px-4">
               <span className="truncate text-body">{user.email ?? 'Signed in'}</span>
             </div>
             {/* Stage 3: the sync engine's own state, and one way to force a pass. */}
-            <div className="mt-2 flex h-14 items-center justify-between gap-3 rounded-2xl border border-line px-4">
+            <div className="mt-2 flex h-14 items-center justify-between gap-3 rounded-xl border border-line px-4">
               <span
                 title={syncError ?? undefined}
                 className={`truncate text-body ${syncStatus === 'failed' ? 'text-danger' : 'text-muted'}`}
@@ -158,7 +158,7 @@ export function AccountSheet({ onClose }: { onClose: () => void }) {
                 type="button"
                 disabled={syncStatus === 'syncing'}
                 onClick={() => void syncNow()}
-                className="pressable -my-3 flex min-h-11 min-w-11 shrink-0 items-center justify-center px-2 py-3 text-body font-semibold disabled:opacity-40"
+                className="-my-3 flex min-h-11 min-w-11 shrink-0 items-center justify-center px-2 py-3 text-body text-accent disabled:opacity-40"
               >
                 Sync now
               </button>
@@ -168,7 +168,7 @@ export function AccountSheet({ onClose }: { onClose: () => void }) {
               data-primary=""
               disabled={busy !== null}
               onClick={() => void run('out', signOut)}
-              className="pressable mt-3 h-12 w-full rounded-full border border-line text-body font-semibold disabled:opacity-40"
+              className="mt-3 h-12 w-full rounded-xl border border-line text-body disabled:opacity-40"
             >
               {busy === 'out' ? 'Signing out…' : 'Sign out'}
             </button>
@@ -199,7 +199,7 @@ export function AccountSheet({ onClose }: { onClose: () => void }) {
                   data-primary=""
                   disabled={busy !== null}
                   onClick={() => void run('in', signIn)}
-                  className="pressable col-start-1 row-start-1 h-12 w-full rounded-full bg-accent text-[15px] font-semibold text-ink disabled:opacity-40"
+                  className="col-start-1 row-start-1 h-12 w-full rounded-xl bg-accent text-body font-semibold text-ink disabled:opacity-40"
                 >
                   {busy === 'in' ? 'Opening Google…' : 'Continue with Google'}
                 </button>
@@ -228,7 +228,7 @@ export function AccountSheet({ onClose }: { onClose: () => void }) {
         {error && (
           <p
             role="alert"
-            className="mt-3 rounded-2xl border border-danger/50 px-3 py-2 text-body text-danger"
+            className="mt-3 rounded-xl border border-danger/50 px-3 py-2 text-body text-danger"
           >
             {error}
           </p>

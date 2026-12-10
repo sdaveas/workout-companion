@@ -3,9 +3,9 @@ import { isIOS, isStandalone } from '../../lib/device';
 
 /** "Add" is the main action, or waits beside the question below until it is answered. */
 export const ADD_PRIMARY =
-  'pressable mt-4 h-12 w-full rounded-full bg-accent text-[15px] font-semibold text-ink disabled:bg-surface disabled:text-muted';
+  'mt-4 h-12 w-full rounded-xl bg-accent font-semibold text-ink disabled:bg-surface disabled:text-muted';
 export const ADD_SECONDARY =
-  'pressable mt-4 h-12 w-full rounded-full border border-line text-body font-semibold disabled:text-muted';
+  'mt-4 h-12 w-full rounded-xl border border-line text-body font-semibold disabled:text-muted';
 
 /**
  * On iOS every web app keeps its own storage: Safari, the home-screen app and a chat
@@ -17,7 +17,7 @@ export function showCopyForApp(): boolean {
   return isIOS() && !isStandalone();
 }
 
-const CHOICE = 'pressable h-12 flex-1 rounded-full border border-line px-2 text-body font-semibold';
+const CHOICE = 'h-12 flex-1 rounded-xl border border-line px-2 text-body font-semibold text-accent';
 
 export function CopyForApp({ onHere }: { onHere: () => void }) {
   const [copied, setCopied] = useState<'yes' | 'no' | null>(null);
@@ -33,7 +33,7 @@ export function CopyForApp({ onHere }: { onHere: () => void }) {
   }
 
   return (
-    <section className="mt-4 card border-accent/50">
+    <section className="mt-4 rounded-xl border border-accent/50 bg-surface p-4">
       <p className="text-body font-semibold">Where do you use Workout Companion?</p>
       <p className="mt-1 text-body text-muted">
         On iPhone the home-screen app keeps its own storage, so a program added here would not
@@ -48,7 +48,7 @@ export function CopyForApp({ onHere }: { onHere: () => void }) {
         </button>
       </div>
       {copied === 'yes' && (
-        <p role="status" className="mt-2 text-body text-good">
+        <p role="status" className="mt-2 text-body text-accent">
           Copied. Open Workout Companion and go to Programs → + → Paste a link.
         </p>
       )}

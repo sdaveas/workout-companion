@@ -50,7 +50,7 @@ export function SyncFromDisk() {
       >
         {state === 'busy' ? 'Syncing…' : 'Sync from data/programs (dev)'}
       </button>
-      {state === 'done' && <span className="ml-2 tabular-nums text-good">imported {count}</span>}
+      {state === 'done' && <span className="ml-2 text-accent">imported {count}</span>}
       {state === 'none' && <span className="ml-2">no data/programs on this server</span>}
     </div>
   );
