@@ -6,6 +6,9 @@ import { VitePWA } from 'vite-plugin-pwa';
 export default defineConfig({
   // GitHub Pages serves a project site from /<repo>/. CI sets BASE; dev and local builds stay at /.
   base: process.env.BASE ?? '/',
+  // Dev preview over `tailscale serve` arrives as <host>.<tailnet>.ts.net;
+  // Vite's DNS-rebinding host check would 403 it. Prod builds ignore this.
+  server: { allowedHosts: ['.ts.net'] },
   plugins: [
     react(),
     tailwindcss(),

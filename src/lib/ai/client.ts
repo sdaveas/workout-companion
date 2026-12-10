@@ -20,7 +20,13 @@ export const COACH_ENDPOINT: string =
   import.meta.env.VITE_COACH_ENDPOINT ?? 'https://coach.br3.space/chat';
 
 /** One conversation per page load, so the provider can cache the prompt across turns. */
-const SESSION = crypto.randomUUID();
+// crypto.randomUUID is secure-context only: on a plain-http origin (a LAN dev preview)
+// it is undefined, and calling it at module scope blank-screens the whole app. This id
+// only scopes prompt caching per load, so a timestamp+random fallback is fine there.
+const SESSION =
+  typeof crypto.randomUUID === 'function'
+    ? crypto.randomUUID()
+    : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
 
 /** 401 and 429 used to be a silent empty bubble; now they are a sentence. */
 function failure(status: number, body: string): string {
