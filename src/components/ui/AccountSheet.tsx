@@ -20,6 +20,8 @@ export function AccountSheet({ onClose }: { onClose: () => void }) {
   const [gsiReady, setGsiReady] = useState(false);
   const sheet = useRef<HTMLDialogElement>(null);
   const googleButton = useRef<HTMLDivElement>(null);
+  /** Set when a sign-in starts here, so a session resolving is not mistaken for one. */
+  const signInPending = useRef(false);
 
   const syncLabel =
     syncStatus === 'syncing'
@@ -68,15 +70,26 @@ export function AccountSheet({ onClose }: { onClose: () => void }) {
   async function run(what: string, work: () => Promise<void>) {
     setError(null);
     setBusy(what);
+    if (what === 'in') signInPending.current = true;
     try {
       await work();
     } catch (err) {
+      if (what === 'in') signInPending.current = false;
       // A one-line message in the sheet, never a blocking dialog.
       setError(err instanceof Error ? err.message : String(err));
     } finally {
       setBusy(null);
     }
   }
+
+  // Signing in from this sheet ends the errand: close it once the session lands.
+  // signInPending keeps a cold-start session that resolves while the sheet is open
+  // from closing it out from under the reader.
+  useEffect(() => {
+    if (!user || !signInPending.current) return;
+    signInPending.current = false;
+    sheet.current?.close();
+  }, [user]);
 
   return (
     <dialog
