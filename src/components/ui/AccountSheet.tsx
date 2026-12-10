@@ -42,8 +42,27 @@ export function AccountSheet({ onClose }: { onClose: () => void }) {
     if (!dialog) return;
     // StrictMode runs this twice; a second showModal on an open dialog throws.
     if (!dialog.open) dialog.showModal();
+    // showModal leaves focus on Close (the first focusable), drawing the accent
+    // ring there; move it to the sheet's primary control, dialog as fallback.
+    (dialog.querySelector<HTMLElement>('[data-primary]') ?? dialog).focus();
     return () => opener?.focus();
   }, []);
+
+  // At mount the auth read is usually still pending, so no primary control exists
+  // yet and focus fell back to the dialog; move it once the real view renders.
+  useEffect(() => {
+    if (loading) return;
+    const primary =
+      sheet.current?.querySelector<HTMLElement>('[data-primary]') ?? sheet.current;
+    primary?.focus();
+  }, [loading]);
+
+  // The fallback button unmounts when Google's own button replaces it; follow
+  // focus onto that button instead of dropping it on the body.
+  useEffect(() => {
+    if (!gsiReady) return;
+    googleButton.current?.querySelector<HTMLElement>('[role=button], iframe')?.focus();
+  }, [gsiReady]);
 
   // Google's own button, because its account picker is a popup in this window — the
   // only sign-in shape an installed iOS web app can finish. If the script cannot load
@@ -146,6 +165,7 @@ export function AccountSheet({ onClose }: { onClose: () => void }) {
             </div>
             <button
               type="button"
+              data-primary=""
               disabled={busy !== null}
               onClick={() => void run('out', signOut)}
               className="mt-3 h-12 w-full rounded-xl border border-line text-body disabled:opacity-40"
@@ -171,11 +191,12 @@ export function AccountSheet({ onClose }: { onClose: () => void }) {
               <div
                 ref={googleButton}
                 aria-hidden={!gsiReady}
-                className={`col-start-1 row-start-1 flex items-center justify-center overflow-hidden ${gsiReady ? '' : 'invisible'}`}
+                className={`col-start-1 row-start-1 flex h-12 w-full items-center justify-center overflow-hidden [&>iframe]:block [&>iframe]:h-full [&>iframe]:w-full [&>iframe]:border-0 [&>div]:h-full [&>div>div]:h-full [&_[role=button]]:h-full! ${gsiReady ? '' : 'invisible'}`}
               />
               {!gsiReady && (
                 <button
                   type="button"
+                  data-primary=""
                   disabled={busy !== null}
                   onClick={() => void run('in', signIn)}
                   className="col-start-1 row-start-1 h-12 w-full rounded-xl bg-accent text-body font-semibold text-ink disabled:opacity-40"

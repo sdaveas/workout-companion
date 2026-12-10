@@ -28,6 +28,9 @@ export interface GoogleId {
     cancel_on_tap_outside?: boolean;
     ux_mode?: 'popup' | 'redirect';
     context?: 'signin' | 'signup' | 'use';
+    // GIS takes the hint top-level on initialize (no `prompt: {}` wrapper);
+    // only set it when the caller already knows the account's email.
+    login_hint?: string;
   }) => void;
   renderButton: (
     parent: HTMLElement,
@@ -86,6 +89,7 @@ export function loadGoogleId(): Promise<void> {
 export async function renderGoogleButton(
   el: HTMLElement,
   onCredential: (credential: string) => void,
+  loginHint?: string,
 ): Promise<void> {
   await loadGoogleId();
   const id = window.google?.accounts.id;
@@ -95,12 +99,15 @@ export async function renderGoogleButton(
     client_id: GOOGLE_CLIENT_ID,
     ux_mode: 'popup',
     context: 'signin',
+    login_hint: loginHint,
     cancel_on_tap_outside: true,
     callback: (response) => {
       if (response.credential) onCredential(response.credential);
     },
   });
-  id.disableAutoSelect();
+  // No disableAutoSelect(): it records an auto-select opt-out, and Google then
+  // reverts the button to a personalized "Continue as …" returning-user chip.
+  // The standard authored button below is the one we want rendered.
   id.renderButton(el, {
     type: 'standard',
     // The sheet is dark; Google's white button reads as a foreign card dropped into it.
