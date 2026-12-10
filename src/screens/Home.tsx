@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { navigate } from '../hooks/useHashRoute';
+import { useAuth } from '../hooks/useAuth';
 import { useNow } from '../hooks/useNow';
 import { usePrograms } from '../store/programsStore';
 import { useSession } from '../store/sessionStore';
@@ -8,6 +9,7 @@ import { getWorkoutProgress } from '../engine/selectors';
 import { elapsedMs } from '../engine/time';
 import { exerciseCount, formatDay, formatDays, formatDuration } from '../lib/format';
 import { dayKey } from '../lib/activity';
+import { avatarUrl } from '../lib/avatar';
 import { Banner } from '../components/ui/Banner';
 import { Button } from '../components/ui/Button';
 import { InstallHint } from '../components/ui/InstallHint';
@@ -40,6 +42,11 @@ export function Home() {
   const [account, setAccount] = useState(false);
   /** A day picked on the grid; null means the last session's day. */
   const [picked, setPicked] = useState<number | null>(null);
+  const { user } = useAuth();
+  const avatar = avatarUrl(user);
+  /** The URL that failed to load, if any. Comparing URLs (not a boolean) means a
+      changed avatar is tried again without an effect to reset the error. */
+  const [brokenAvatar, setBrokenAvatar] = useState<string | null>(null);
   const now = useNow(60_000);
 
   useEffect(() => {
@@ -142,7 +149,19 @@ export function Home() {
               aria-label="Account"
               className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-line text-muted"
             >
-              <UserIcon />
+              {avatar && avatar !== brokenAvatar ? (
+                <img
+                  key={avatar}
+                  src={avatar}
+                  alt=""
+                  aria-hidden
+                  referrerPolicy="no-referrer"
+                  onError={() => setBrokenAvatar(avatar)}
+                  className="h-11 w-11 rounded-xl object-cover"
+                />
+              ) : (
+                <UserIcon />
+              )}
             </button>
             <button
               type="button"
