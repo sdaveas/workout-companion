@@ -65,7 +65,10 @@ export function App() {
           <ScreenHeader back={{ to: '#/', label: 'Home', compact: true }} />
           <p className="mt-16 text-center text-muted">That page is not here.</p>
           <div className="mt-4 text-center">
-            <a href="#/" className="text-body text-accent underline underline-offset-4">
+            <a
+              href="#/"
+              className="inline-flex min-h-11 items-center px-3 text-body text-accent underline underline-offset-4"
+            >
               Back to Home
             </a>
           </div>

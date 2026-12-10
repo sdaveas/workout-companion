@@ -88,30 +88,37 @@ export function AccountSheet({ onClose }: { onClose: () => void }) {
       }}
       className="mx-auto mb-[max(1rem,env(safe-area-inset-bottom))] mt-auto w-[calc(100%-2.5rem)] max-w-md rounded-2xl border border-line bg-surface p-0 [&::backdrop]:bg-black/60"
     >
+      {/* No aria-busy on the container: it would tell AT to hold the live status below
+          until the busy state clears, which is exactly when its text empties again. */}
       <div className="p-4">
         <div className="flex items-baseline justify-between">
           <h2 className="text-label font-semibold uppercase tracking-label">Account</h2>
           <button
             type="button"
             onClick={() => sheet.current?.close()}
-            className="-my-3 flex min-h-11 min-w-11 items-center justify-center py-3 text-sm text-muted"
+            className="-my-3 flex min-h-11 min-w-11 items-center justify-center py-3 text-body text-muted"
           >
             Close
           </button>
         </div>
 
+        {/* Busy changes a disabled button's label, which nobody hears; say it here. */}
+        <p className="sr-only" role="status">
+          {busy === 'in' ? 'Signing in…' : busy === 'out' ? 'Signing out…' : ''}
+        </p>
+
         {loading ? (
-          <p className="mt-3 h-12 text-sm text-muted">Checking…</p>
+          <p className="mt-3 flex h-12 items-center text-body text-muted">Checking…</p>
         ) : user ? (
           <>
             <div className="mt-3 flex h-14 items-center rounded-xl border border-line px-4">
-              <span className="truncate text-sm">{user.email ?? 'Signed in'}</span>
+              <span className="truncate text-body">{user.email ?? 'Signed in'}</span>
             </div>
             {/* Stage 3: the sync engine's own state, and one way to force a pass. */}
             <div className="mt-2 flex h-14 items-center justify-between gap-3 rounded-xl border border-line px-4">
               <span
                 title={syncError ?? undefined}
-                className={`truncate text-sm ${syncStatus === 'failed' ? 'text-danger' : 'text-muted'}`}
+                className={`truncate text-body ${syncStatus === 'failed' ? 'text-danger' : 'text-muted'}`}
               >
                 {syncLabel}
               </span>
@@ -119,7 +126,7 @@ export function AccountSheet({ onClose }: { onClose: () => void }) {
                 type="button"
                 disabled={syncStatus === 'syncing'}
                 onClick={() => void syncNow()}
-                className="-my-3 shrink-0 py-3 text-sm text-accent disabled:opacity-40"
+                className="-my-3 flex min-h-11 min-w-11 shrink-0 items-center justify-center px-2 py-3 text-body text-accent disabled:opacity-40"
               >
                 Sync now
               </button>
@@ -128,48 +135,57 @@ export function AccountSheet({ onClose }: { onClose: () => void }) {
               type="button"
               disabled={busy !== null}
               onClick={() => void run('out', signOut)}
-              className="mt-3 h-12 w-full rounded-xl border border-line text-sm disabled:opacity-40"
+              className="mt-3 h-12 w-full rounded-xl border border-line text-body disabled:opacity-40"
             >
               {busy === 'out' ? 'Signing out…' : 'Sign out'}
             </button>
             {/* C2: the session renews itself, so a cold start is still signed in. */}
-            <p className="mt-3 text-xs text-muted">
+            <p className="mt-3 text-body text-muted">
               Signed in once, this device stays signed in: the app renews the session itself and
               syncs when it opens, with no tap.
             </p>
           </>
         ) : (
           <>
+            <p className="mt-3 text-body">
+              Sign in to sync your programs and workout history across devices.
+            </p>
             {/* Google's own button renders inside an iframe that can come back blank when the
                 origin is not yet allowed, and a blank iframe is a dead end with no message. So
-                there is always a second way in: loud when Google's button did not load, a quiet
-                line under it when it did. */}
-            <div
-              ref={googleButton}
-              className={`mt-3 flex h-12 justify-center overflow-hidden ${gsiReady ? '' : 'hidden'}`}
-            />
-            {gsiReady ? (
-              <p className="mt-3 text-center text-xs text-muted">
+                there is always a second way in, in the same slot: the accent fallback until
+                Google's button resolves into it, then a quiet line under it. */}
+            <div className="mt-3 grid h-12">
+              <div
+                ref={googleButton}
+                aria-hidden={!gsiReady}
+                className={`col-start-1 row-start-1 flex items-center justify-center overflow-hidden ${gsiReady ? '' : 'invisible'}`}
+              />
+              {!gsiReady && (
                 <button
                   type="button"
                   disabled={busy !== null}
                   onClick={() => void run('in', signIn)}
-                  className="text-muted underline underline-offset-2 disabled:opacity-40"
+                  className="col-start-1 row-start-1 h-12 w-full rounded-xl bg-accent text-body font-semibold text-ink disabled:opacity-40"
+                >
+                  {busy === 'in' ? 'Opening Google…' : 'Continue with Google'}
+                </button>
+              )}
+            </div>
+            {/* Reserved at the same height either way, so the sheet does not jump when the
+                iframe resolves; the hit area is 44 tall, the words stay quiet. */}
+            <div className="mt-1 flex min-h-11 items-center justify-center">
+              {gsiReady && (
+                <button
+                  type="button"
+                  disabled={busy !== null}
+                  onClick={() => void run('in', signIn)}
+                  className="inline-flex min-h-11 items-center justify-center px-3 text-body text-muted underline underline-offset-2 disabled:opacity-40"
                 >
                   {busy === 'in' ? 'Opening…' : 'Sign in another way'}
                 </button>
-              </p>
-            ) : (
-              <button
-                type="button"
-                disabled={busy !== null}
-                onClick={() => void run('in', signIn)}
-                className="mt-3 h-12 w-full rounded-xl bg-accent text-sm font-semibold text-ink disabled:opacity-40"
-              >
-                {busy === 'in' ? 'Opening Google…' : 'Continue with Google'}
-              </button>
-            )}
-            <p className="mt-3 text-xs text-muted">
+              )}
+            </div>
+            <p className="mt-1 text-body text-muted">
               Sync is optional. Nothing leaves this device until you sign in.
             </p>
           </>
@@ -178,7 +194,7 @@ export function AccountSheet({ onClose }: { onClose: () => void }) {
         {error && (
           <p
             role="alert"
-            className="mt-3 rounded-xl border border-danger/50 px-3 py-2 text-sm text-danger"
+            className="mt-3 rounded-xl border border-danger/50 px-3 py-2 text-body text-danger"
           >
             {error}
           </p>
