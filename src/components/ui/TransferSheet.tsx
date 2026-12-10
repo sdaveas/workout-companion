@@ -32,19 +32,18 @@ function Check({
  * Import or export, in one place: tick what travels, then pick the door. The
  * checkboxes decide both the file name and what is read back, so a
  * programs-only copy can never overwrite the one with history in it.
+ * Rendered bare inside the Account sheet, and in a dialog by TransferSheet below.
  */
-export function TransferSheet({
+export function TransferSection({
   mode: initialMode,
   now,
   initial,
-  onClose,
 }: {
-  /** Which direction the sheet opens on; the tabs switch it. */
+  /** Which direction the section opens on; the tabs switch it. */
   mode: 'import' | 'export';
   now: number;
   /** What is already ticked; a history screen starts with history only. */
   initial?: Parts;
-  onClose: () => void;
 }) {
   const [mode, setMode] = useState(initialMode);
   const [programs, setPrograms] = useState(initial?.programs ?? true);
@@ -53,19 +52,6 @@ export function TransferSheet({
   const [result, setResult] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
-  const sheet = useRef<HTMLDialogElement>(null);
-
-  // A native modal bottom sheet: it traps focus, dims the page and gives Esc, a tap
-  // outside and focus return for free. The parent unmounts it on close, so the opener
-  // has to be remembered here: the browser's own restore needs the dialog to survive.
-  useEffect(() => {
-    const dialog = sheet.current;
-    const opener = document.activeElement as HTMLElement | null;
-    if (!dialog) return;
-    // StrictMode runs this twice; a second showModal on an open dialog throws.
-    if (!dialog.open) dialog.showModal();
-    return () => opener?.focus();
-  }, []);
 
   const parts: Parts = { programs, history };
   const none = !programs && !history;
@@ -86,27 +72,7 @@ export function TransferSheet({
   }
 
   return (
-    <dialog
-      ref={sheet}
-      aria-label="Data"
-      // Esc and the backdrop both land here; the parent owns whether the sheet exists.
-      onClose={onClose}
-      onClick={(event) => {
-        if (event.target === event.currentTarget) event.currentTarget.close();
-      }}
-      className="mx-auto mb-[max(1rem,env(safe-area-inset-bottom))] mt-auto w-[calc(100%-2.5rem)] max-w-md rounded-2xl border border-line bg-surface p-0 [&::backdrop]:bg-black/60"
-    >
-      <div className="p-4">
-        <div className="flex items-baseline justify-between">
-          <h2 className="text-label font-semibold uppercase tracking-label">Data</h2>
-          <button
-            type="button"
-            onClick={() => sheet.current?.close()}
-            className="-my-3 flex min-h-11 min-w-11 items-center justify-center py-3 text-body text-muted"
-          >
-            Cancel
-          </button>
-        </div>
+    <>
 
         {/* U13: the screen used to offer two unlabelled arrows for this. One control
             opens the sheet; the direction is a choice you can see and change here.
@@ -198,6 +164,65 @@ export function TransferSheet({
             {error}
           </p>
         )}
+    </>
+  );
+}
+
+/**
+ * The standalone Data sheet (History's door): same native modal pattern as the
+ * Account sheet, with the transfer controls as its whole body.
+ */
+export function TransferSheet({
+  mode,
+  now,
+  initial,
+  onClose,
+}: {
+  /** Which direction the sheet opens on; the tabs switch it. */
+  mode: 'import' | 'export';
+  now: number;
+  /** What is already ticked; a history screen starts with history only. */
+  initial?: Parts;
+  onClose: () => void;
+}) {
+  const sheet = useRef<HTMLDialogElement>(null);
+
+  // A native modal bottom sheet: it traps focus, dims the page and gives Esc, a tap
+  // outside and focus return for free. The parent unmounts it on close, so the opener
+  // has to be remembered here: the browser's own restore needs the dialog to survive.
+  useEffect(() => {
+    const dialog = sheet.current;
+    const opener = document.activeElement as HTMLElement | null;
+    if (!dialog) return;
+    // StrictMode runs this twice; a second showModal on an open dialog throws.
+    if (!dialog.open) dialog.showModal();
+    return () => opener?.focus();
+  }, []);
+
+  return (
+    <dialog
+      ref={sheet}
+      aria-label="Data"
+      // Esc and the backdrop both land here; the parent owns whether the sheet exists.
+      onClose={onClose}
+      onClick={(event) => {
+        if (event.target === event.currentTarget) event.currentTarget.close();
+      }}
+      className="mx-auto mb-[max(1rem,env(safe-area-inset-bottom))] mt-auto w-[calc(100%-2.5rem)] max-w-md rounded-2xl border border-line bg-surface p-0 [&::backdrop]:bg-black/60"
+    >
+      <div className="p-4">
+        <div className="flex items-baseline justify-between">
+          <h2 className="text-label font-semibold uppercase tracking-label">Data</h2>
+          <button
+            type="button"
+            onClick={() => sheet.current?.close()}
+            className="-my-3 flex min-h-11 min-w-11 items-center justify-center py-3 text-body text-muted"
+          >
+            Cancel
+          </button>
+        </div>
+
+        <TransferSection mode={mode} now={now} initial={initial} />
       </div>
     </dialog>
   );

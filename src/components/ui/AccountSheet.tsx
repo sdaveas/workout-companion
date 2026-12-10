@@ -4,13 +4,14 @@ import { useSync } from '../../hooks/useSync';
 import { renderGoogleButton } from '../../lib/googleId';
 import { signInWithIdToken } from '../../lib/supabase';
 import { formatAgo } from '../../lib/format';
+import { TransferSection } from './TransferSheet';
 
 /**
- * Who you are, in the same shape as the Data sheet: sign-in is a door you may ignore.
- * Nothing here asks on its own — the sheet only exists because you opened it, and a
- * signed-out app never talks to the server (C8).
+ * Who you are and where your data lives, in one sheet: sign-in is a door you may
+ * ignore. Nothing here asks on its own — the sheet only exists because you opened
+ * it, and a signed-out app never talks to the server (C8).
  */
-export function AccountSheet({ onClose }: { onClose: () => void }) {
+export function AccountSheet({ onClose, now = Date.now() }: { onClose: () => void; now?: number }) {
   const { user, loading, signIn, signOut } = useAuth();
   // The sheet subscribes to the same engine the app mounts; opening it costs one
   // debounced pass at worst, and its state is the module's single copy.
@@ -172,11 +173,6 @@ export function AccountSheet({ onClose }: { onClose: () => void }) {
             >
               {busy === 'out' ? 'Signing out…' : 'Sign out'}
             </button>
-            {/* C2: the session renews itself, so a cold start is still signed in. */}
-            <p className="mt-3 text-body text-muted">
-              Signed in once, this device stays signed in: the app renews the session itself and
-              syncs when it opens, with no tap.
-            </p>
           </>
         ) : (
           <>
@@ -224,6 +220,12 @@ export function AccountSheet({ onClose }: { onClose: () => void }) {
             </p>
           </>
         )}
+
+        {/* Moving data lives here too: one door for account, sync and files. */}
+        <h3 className="mt-5 text-label font-semibold uppercase tracking-label">Data</h3>
+        <div className="mt-3">
+          <TransferSection mode="import" now={now} />
+        </div>
 
         {error && (
           <p

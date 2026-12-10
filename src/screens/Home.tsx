@@ -14,10 +14,9 @@ import { Banner } from '../components/ui/Banner';
 import { Button } from '../components/ui/Button';
 import { InstallHint } from '../components/ui/InstallHint';
 import { ScreenHeader } from '../components/ui/ScreenHeader';
-import { DataIcon, UserIcon } from '../components/ui/icons';
+import { UserIcon } from '../components/ui/icons';
 import { ActivityGrid } from '../components/ui/ActivityGrid';
 import { SessionRow } from '../components/ui/SessionRow';
-import { TransferSheet } from '../components/ui/TransferSheet';
 import { AccountSheet } from '../components/ui/AccountSheet';
 import { MoveBanner } from '../components/ui/MoveBanner';
 
@@ -37,8 +36,7 @@ export function Home() {
   const clearError = useSession((s) => s.clearError);
   const [starting, setStarting] = useState<string | null>(null);
   const [loaded, setLoaded] = useState(false);
-  const [sheet, setSheet] = useState<'import' | 'export' | null>(null);
-  /** The account sheet is its own switch: Data and Account are siblings in the header. */
+  /** One sheet for account, sync and moving data. */
   const [account, setAccount] = useState(false);
   /** A day picked on the grid; null means the last session's day. */
   const [picked, setPicked] = useState<number | null>(null);
@@ -123,7 +121,7 @@ export function Home() {
       <ScreenHeader
         // No visible name on the root screen: the next-workout card is the headline.
         // Credits keeps the left corner (where a back control sits on every other
-        // screen) and Data the right, so the two tools balance the row on their own.
+        // screen) and Account the right, so the two tools balance the row on their own.
         title={
           <div className="flex items-center">
             <a
@@ -141,7 +139,7 @@ export function Home() {
         }
         actions={
           <>
-            {/* Sync is optional, so its door is a plain sibling of Data, not an ask. */}
+            {/* Account, sync and data in one door; sign-in stays optional, not an ask. */}
             <button
               type="button"
               aria-haspopup="dialog"
@@ -162,15 +160,6 @@ export function Home() {
               ) : (
                 <UserIcon />
               )}
-            </button>
-            <button
-              type="button"
-              aria-haspopup="dialog"
-              onClick={() => setSheet('import')}
-              aria-label="Data"
-              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-line text-muted"
-            >
-              <DataIcon />
             </button>
           </>
         }
@@ -285,8 +274,7 @@ export function Home() {
 
       <InstallHint />
 
-      {sheet && <TransferSheet mode={sheet} now={now} onClose={() => setSheet(null)} />}
-      {account && <AccountSheet onClose={() => setAccount(false)} />}
+      {account && <AccountSheet now={now} onClose={() => setAccount(false)} />}
     </main>
   );
 }
