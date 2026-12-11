@@ -6,7 +6,10 @@
     <meta name="theme-color" content="#0b0b0d" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <!-- Opaque, not black-translucent: iOS 26 draws a blurred "scroll edge" gradient
+         under the status bar of a translucent standalone app, and it reads as a smear
+         on this near-black design. Opaque gives a flat bar and the same full-bleed dark. -->
+    <meta name="apple-mobile-web-app-status-bar-style" content="black" />
     <meta name="apple-mobile-web-app-title" content="Workout" />
     <!-- Browsers ask for /favicon.ico whether or not a link says otherwise, and a 404
          there is the grey globe in the tab. The .ico is 16/32/48; the 192 is for the rest. -->
