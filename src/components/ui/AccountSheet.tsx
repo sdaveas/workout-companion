@@ -18,7 +18,10 @@ export function AccountSheet({ onClose, now = Date.now() }: { onClose: () => voi
   const { status: syncStatus, lastSyncedAt, error: syncError, syncNow } = useSync();
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [gsiReady, setGsiReady] = useState(false);
+  // Tri-state, not a boolean: the slot must not show a control it is about to
+  // replace. Nothing is drawn while Google's button is on its way, so there is
+  // nothing to flash and nothing to un-draw.
+  const [gsi, setGsi] = useState<'pending' | 'ready' | 'failed'>('pending');
   const sheet = useRef<HTMLDialogElement>(null);
   const googleButton = useRef<HTMLDivElement>(null);
   /** Set when a sign-in starts here, so a session resolving is not mistaken for one. */
@@ -58,12 +61,11 @@ export function AccountSheet({ onClose, now = Date.now() }: { onClose: () => voi
     primary?.focus();
   }, [loading]);
 
-  // The fallback button unmounts when Google's own button replaces it; follow
-  // focus onto that button instead of dropping it on the body.
+  // Focus follows the slot: the fallback or Google's own button, whichever landed.
   useEffect(() => {
-    if (!gsiReady) return;
+    if (gsi !== 'ready') return;
     googleButton.current?.querySelector<HTMLElement>('[role=button], iframe')?.focus();
-  }, [gsiReady]);
+  }, [gsi]);
 
   // Google's own button, because its account picker is a popup in this window — the
   // only sign-in shape an installed iOS web app can finish. If the script cannot load
@@ -77,10 +79,10 @@ export function AccountSheet({ onClose, now = Date.now() }: { onClose: () => voi
       void run('in', () => signInWithIdToken(credential));
     })
       .then(() => {
-        if (live) setGsiReady(true);
+        if (live) setGsi('ready');
       })
       .catch(() => {
-        if (live) setGsiReady(false);
+        if (live) setGsi('failed');
       });
     return () => {
       live = false;
@@ -180,19 +182,20 @@ export function AccountSheet({ onClose, now = Date.now() }: { onClose: () => voi
               Sign in to sync your programs and workout history across devices.
             </p>
             {/* Google's own button renders inside an iframe that can come back blank when the
-                origin is not yet allowed, and a blank iframe is a dead end with no message. So
-                there is always a second way in, in the same slot: the accent fallback until
-                Google's button resolves into it, then a quiet line under it. */}
+                origin is not yet allowed, and a blank iframe is a dead end with no message.
+                So the slot draws nothing until Google answers: nothing flashes away, and the
+                quiet line under it is always a second way in, whatever the iframe does. */}
             <div className="mt-3 grid h-12">
               {/* Size only the iframe. Google wraps it in `<div><div/><iframe/>`, so a
                   `div > div` height rule made that empty spacer full height and pushed
-                  the iframe out of this clipped slot — the button was there, unpainted. */}
+                  the iframe out of this slot — the button was there, unpainted. */}
               <div
                 ref={googleButton}
-                aria-hidden={!gsiReady}
-                className={`col-start-1 row-start-1 block h-12 w-full [&_iframe]:block [&_iframe]:h-12 [&_iframe]:w-full [&_iframe]:border-0 ${gsiReady ? '' : 'invisible'}`}
+                aria-hidden={gsi !== 'ready'}
+                className={`col-start-1 row-start-1 block h-12 w-full [&_iframe]:block [&_iframe]:h-12 [&_iframe]:w-full [&_iframe]:border-0 ${gsi === 'ready' ? '' : 'invisible'}`}
               />
-              {!gsiReady && (
+              {/* Only when Google's script never arrived: offline or blocked. */}
+              {gsi === 'failed' && (
                 <button
                   type="button"
                   data-primary=""
@@ -207,9 +210,10 @@ export function AccountSheet({ onClose, now = Date.now() }: { onClose: () => voi
             {/* Reserved at the same height either way, so the sheet does not jump when the
                 iframe resolves; the hit area is 44 tall, the words stay quiet. */}
             <div className="mt-1 flex min-h-11 items-center justify-center">
-              {gsiReady && (
+              {gsi !== 'failed' && (
                 <button
                   type="button"
+                  data-primary={gsi === 'pending' ? '' : undefined}
                   disabled={busy !== null}
                   onClick={() => void run('in', signIn)}
                   className="inline-flex min-h-11 items-center justify-center px-3 text-body text-muted underline underline-offset-2 disabled:opacity-40"

@@ -113,8 +113,10 @@ export async function renderGoogleButton(
   const slot = el.clientWidth || 400;
   id.renderButton(el, {
     type: 'standard',
-    // The sheet is dark; Google's white button reads as a foreign card dropped into it.
-    theme: 'filled_black',
+    // `outline`, not `filled_black`: Google paints the iframe around its button
+    // white and that frame cannot be styled away, so a dark button was a dark pill
+    // on a white card. The white button merges with the frame and reads as one.
+    theme: 'outline',
     size: 'large',
     shape: 'rectangular',
     text: 'continue_with',
