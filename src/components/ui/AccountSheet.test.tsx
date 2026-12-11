@@ -58,16 +58,18 @@ describe('AccountSheet', () => {
     h.gsi.credential = null;
   });
 
-  it('closes itself once a sign-in from the sheet lands', () => {
+  it('closes itself once a sign-in from the sheet lands', async () => {
     const onClose = vi.fn();
     const { rerender } = render(<AccountSheet onClose={onClose} />);
 
-    // Focus lands on the primary control, not on Close.
-    expect(document.activeElement).toBe(
-      screen.getByRole('button', { name: /continue with google/i }),
-    );
+    // The fallback only appears once Google's script is known to have failed, so the
+    // slot is empty for a beat first — no control that is about to be replaced.
+    const fallback = await screen.findByRole('button', { name: /continue with google/i });
 
-    fireEvent.click(screen.getByRole('button', { name: /continue with google/i }));
+    // Focus lands on the primary control, not on Close.
+    expect(document.activeElement).toBe(fallback);
+
+    fireEvent.click(fallback);
     expect(dialog().open).toBe(true);
 
     // The auth listener reports the new user a beat later.

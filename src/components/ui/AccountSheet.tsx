@@ -52,20 +52,17 @@ export function AccountSheet({ onClose, now = Date.now() }: { onClose: () => voi
     return () => opener?.focus();
   }, []);
 
-  // At mount the auth read is usually still pending, so no primary control exists
-  // yet and focus fell back to the dialog; move it once the real view renders.
+  // Focus follows whichever door the sheet ends up with: the auth read can finish
+  // after mount, and Google's own button or the fallback arrives later still.
   useEffect(() => {
     if (loading) return;
+    const google = gsi === 'ready' ? googleButton.current : null;
     const primary =
-      sheet.current?.querySelector<HTMLElement>('[data-primary]') ?? sheet.current;
+      google?.querySelector<HTMLElement>('[role=button], iframe') ??
+      sheet.current?.querySelector<HTMLElement>('[data-primary]') ??
+      sheet.current;
     primary?.focus();
-  }, [loading]);
-
-  // Focus follows the slot: the fallback or Google's own button, whichever landed.
-  useEffect(() => {
-    if (gsi !== 'ready') return;
-    googleButton.current?.querySelector<HTMLElement>('[role=button], iframe')?.focus();
-  }, [gsi]);
+  }, [loading, gsi]);
 
   // Google's own button, because its account picker is a popup in this window — the
   // only sign-in shape an installed iOS web app can finish. If the script cannot load
