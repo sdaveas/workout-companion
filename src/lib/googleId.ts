@@ -108,6 +108,9 @@ export async function renderGoogleButton(
   // No disableAutoSelect(): it records an auto-select opt-out, and Google then
   // reverts the button to a personalized "Continue as …" returning-user chip.
   // The standard authored button below is the one we want rendered.
+  // Google's iframe is 20 px wider than the width asked for, so ask for the slot
+  // minus that; 400 is Google's maximum. `|| 400` covers a slot not yet laid out.
+  const slot = el.clientWidth || 400;
   id.renderButton(el, {
     type: 'standard',
     // The sheet is dark; Google's white button reads as a foreign card dropped into it.
@@ -115,7 +118,6 @@ export async function renderGoogleButton(
     size: 'large',
     shape: 'rectangular',
     text: 'continue_with',
-    // Match the sheet's full-width controls rather than a floating 320px chip.
-    width: Math.min(400, el.clientWidth || 400),
+    width: Math.max(200, Math.min(400, slot - 20)),
   });
 }

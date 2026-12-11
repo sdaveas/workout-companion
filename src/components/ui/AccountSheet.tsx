@@ -184,10 +184,13 @@ export function AccountSheet({ onClose, now = Date.now() }: { onClose: () => voi
                 there is always a second way in, in the same slot: the accent fallback until
                 Google's button resolves into it, then a quiet line under it. */}
             <div className="mt-3 grid h-12">
+              {/* Size only the iframe. Google wraps it in `<div><div/><iframe/>`, so a
+                  `div > div` height rule made that empty spacer full height and pushed
+                  the iframe out of this clipped slot — the button was there, unpainted. */}
               <div
                 ref={googleButton}
                 aria-hidden={!gsiReady}
-                className={`col-start-1 row-start-1 flex h-12 w-full items-center justify-center overflow-hidden [&>iframe]:block [&>iframe]:h-full [&>iframe]:w-full [&>iframe]:border-0 [&>div]:h-full [&>div>div]:h-full [&_[role=button]]:h-full! ${gsiReady ? '' : 'invisible'}`}
+                className={`col-start-1 row-start-1 block h-12 w-full [&_iframe]:block [&_iframe]:h-12 [&_iframe]:w-full [&_iframe]:border-0 ${gsiReady ? '' : 'invisible'}`}
               />
               {!gsiReady && (
                 <button
