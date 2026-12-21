@@ -17,10 +17,6 @@ import type { WorkoutAction, WorkoutEvent, WorkoutState } from '../engine/types'
 
 const message = (err: unknown) => (err instanceof Error ? err.message : String(err));
 
-/** Auto survives a session. Off unless the user turned it on. */
-const AUTO_KEY = 'wc:auto';
-const autoWanted = () => localStorage.getItem(AUTO_KEY) === '1';
-
 interface SessionStore {
   state: WorkoutState | null;
   error: string | null;
@@ -64,9 +60,8 @@ export const useSession = create<SessionStore>((set, get) => ({
 
   startWorkout() {
     get().dispatch({ type: 'START' });
-    // Auto is a preference, not a per-session choice: a session started after one
-    // that ran in auto should come up in auto too.
-    if (autoWanted()) get().dispatch({ type: 'START_AUTO' });
+    // Auto is always on: every session runs the stage clocks from the first set.
+    get().dispatch({ type: 'START_AUTO' });
   },
 
   dispatch(action) {
@@ -82,9 +77,6 @@ export const useSession = create<SessionStore>((set, get) => ({
     }
 
     set({ state: next, error: null });
-    if (action.type === 'START_AUTO' || action.type === 'STOP_AUTO') {
-      localStorage.setItem(AUTO_KEY, next.mode === 'auto' ? '1' : '0');
-    }
     writeSnapshot(next);
     void saveSession(next).catch((err) => set({ error: `Not saving: ${message(err)}` }));
   },
@@ -113,7 +105,22 @@ export const useSession = create<SessionStore>((set, get) => ({
     try {
       const found = await recoverSession();
       if (found.kind === 'restored') {
-        set({ state: found.row.state, error: null, restoring: false });
+        let state = found.row.state;
+        // Older sessions saved in manual mode join the always-on auto session.
+        if (
+          state.mode !== 'auto' &&
+          (state.status === 'exercise_active' ||
+            state.status === 'resting' ||
+            state.status === 'exercise_complete')
+        ) {
+          try {
+            state = reduce(state, { type: 'START_AUTO', now: Date.now() });
+            void saveSession(state).catch(() => undefined);
+          } catch {
+            // Keep the recovered state as-is if it cannot be armed.
+          }
+        }
+        set({ state, error: null, restoring: false });
         return;
       }
       if (found.kind === 'stale') {

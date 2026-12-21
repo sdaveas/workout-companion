@@ -2,6 +2,7 @@ import { draftFor } from './ids';
 import { InvalidArgument, InvalidTransition } from './errors';
 import { autoRemainingMs, clearedStage, rebaseStage, stageClock } from './auto';
 import { rebaseRest, remainingMs, restartRest } from './rest';
+import { setBudgetSeconds } from './tempo';
 import type {
   SetRecord,
   UndoEntry,
@@ -74,6 +75,11 @@ function handle(s: WorkoutState, e: WorkoutEvent): WorkoutState | null {
     case 'REPEAT_SET':
       return inStatus(s, ['exercise_active', 'resting', 'exercise_complete'])
         ? repeatSet(s, e)
+        : null;
+
+    case 'SET_PER_HAND':
+      return inStatus(s, ['ready', 'exercise_active', 'resting', 'paused'])
+        ? setPerHand(s, e)
         : null;
 
     case 'UPDATE_SET_RESULT':
@@ -283,6 +289,80 @@ function repeatSet(s: WorkoutState, e: { now: number }): WorkoutState {
     status: 'exercise_active',
     ...clearedRest(),
     ...stageClock(s.mode, exercise, e.now),
+  };
+}
+
+/**
+ * Switch the current exercise between one row per set and a left/right pair per set
+ * without touching the saved program. Completed rows are converted with it, and the
+ * cursor keeps its place so the break still leads into the same set.
+ */
+function setPerHand(
+  s: WorkoutState,
+  e: Extract<WorkoutEvent, { type: 'SET_PER_HAND' }>,
+): WorkoutState {
+  const exercise = currentExercise(s);
+  const record = s.exerciseRecords[s.currentExerciseIndex];
+  if (!exercise || !record) throw new InvalidArgument('No current exercise.');
+  if (s.status === 'paused' && s.pausedFrom === 'exercise_complete')
+    throw new InvalidTransition(s.status, 'SET_PER_HAND');
+  if (record.completedAt != null)
+    throw new InvalidArgument('That exercise is already finished.');
+  if (exercise.perHand === e.perHand) return s;
+
+  const oldSets = record.sets;
+  let sets: SetRecord[];
+  let currentSetIndex: number;
+
+  if (e.perHand) {
+    sets = oldSets.flatMap((row, i) => [
+      { ...row, setNumber: i * 2 + 1, side: 'left' as const },
+      { ...row, setNumber: i * 2 + 2, side: 'right' as const },
+    ]);
+    currentSetIndex = Math.min(s.currentSetIndex * 2, sets.length);
+  } else {
+    sets = [];
+    for (let i = 0; i < oldSets.length; i += 2) {
+      const left = oldSets[i];
+      const right = oldSets[i + 1];
+      const pair = right ? [left, right] : [left];
+      const completed = pair.every((x) => x.completed);
+      const skipped = pair.every((x) => x.skipped);
+      const lastDone = [...pair].reverse().find((x) => x.completed) ?? left;
+      const lastTimed = [...pair].reverse().find((x) => x.completedAt != null);
+      sets.push({
+        ...left,
+        setNumber: i / 2 + 1,
+        side: null,
+        actualReps: completed ? (lastDone.actualReps ?? left.actualReps) : null,
+        actualWeightKg: completed ? (lastDone.actualWeightKg ?? left.actualWeightKg) : null,
+        completed,
+        skipped: skipped && !completed,
+        completedAt: completed || skipped ? (lastTimed?.completedAt ?? left.completedAt) : null,
+      });
+    }
+    currentSetIndex = Math.min(Math.floor(s.currentSetIndex / 2), Math.max(0, sets.length - 1));
+  }
+
+  const nextExercise = { ...exercise, perHand: e.perHand };
+  const stage =
+    s.status === 'exercise_active' && s.mode === 'auto'
+      ? stageClock('auto', nextExercise, e.now)
+      : s.status === 'paused' && s.pausedFrom === 'exercise_active' && s.mode === 'auto'
+        ? { stagePausedMs: setBudgetSeconds(nextExercise) * 1000 }
+        : {};
+
+  return {
+    ...s,
+    program: {
+      ...s.program,
+      exercises: s.program.exercises.map((ex, i) => (i === s.currentExerciseIndex ? nextExercise : ex)),
+    },
+    exerciseRecords: s.exerciseRecords.map((r, i) =>
+      i === s.currentExerciseIndex ? { ...r, sets } : r,
+    ),
+    currentSetIndex,
+    ...stage,
   };
 }
 

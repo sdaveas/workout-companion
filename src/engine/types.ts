@@ -106,6 +106,7 @@ export type WorkoutEvent =
   | { type: 'COMPLETE_SET'; now: number; reps: number; weightKg: number | null }
   | { type: 'SKIP_SET'; now: number }
   | { type: 'REPEAT_SET'; now: number }
+  | { type: 'SET_PER_HAND'; now: number; perHand: boolean }
   | {
       type: 'UPDATE_SET_RESULT';
       now: number;

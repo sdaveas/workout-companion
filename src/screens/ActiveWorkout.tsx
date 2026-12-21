@@ -52,17 +52,17 @@ const repsText = (r: { min: number; max: number }) => (r.min === r.max ? `${r.mi
 
 /**
  * The header carries one button; everything that is flipped once, plus the way out,
- * lives in this sheet. Auto is a mode, End is a decision — neither belongs in the
- * row of things tapped twenty times a session.
+ * lives in this sheet.
  */
 function SessionMenu({
   menuRef,
-  auto,
+  perHand,
+  canTogglePerHand,
+  onPerHand,
   started,
   keepAwake,
   wake,
   onKeepAwake,
-  onAuto,
   onEnd,
   onRestart,
   sound,
@@ -71,14 +71,15 @@ function SessionMenu({
   onVibrate,
 }: {
   menuRef: RefObject<HTMLDialogElement | null>;
-  auto: boolean;
+  perHand: boolean;
+  canTogglePerHand: boolean;
+  onPerHand: () => void;
   /** Nothing to restart or end before the first set. */
   started: boolean;
   keepAwake: boolean;
   /** What the platform actually did with the lock. */
   wake: WakeState;
   onKeepAwake: () => void;
-  onAuto: () => void;
   onEnd: () => void;
   onRestart: () => void;
   sound: boolean;
@@ -106,16 +107,11 @@ function SessionMenu({
               onClick={onKeepAwake}
             />
           )}
-          <MenuRow label="Auto" on={auto} onClick={onAuto} />
-          {/* Nested under Auto: they only matter while it is running the clock. */}
-          {auto && (
-            <>
-              {canVibrate() && (
-                <MenuRow label="Vibrate" on={vibrate} onClick={onVibrate} sub />
-              )}
-              <MenuRow label="Sound" on={sound} onClick={onSound} sub />
-            </>
+          {canTogglePerHand && (
+            <MenuRow label="Repeat for each hand" on={perHand} onClick={onPerHand} />
           )}
+          {canVibrate() && <MenuRow label="Vibrate" on={vibrate} onClick={onVibrate} />}
+          <MenuRow label="Sound" on={sound} onClick={onSound} />
         </MenuGroup>
 
         {/* Grey rather than gone: before the first set these exist, they just have
@@ -424,10 +420,8 @@ export function ActiveWorkout() {
 
   const status = state?.status;
   const autoMode = state?.mode === 'auto';
-  // Before the first set there is no clock to run, so Auto on the preview screen is the
-  // preference the session will start in — the same key startWorkout reads.
-  const [autoPref, setAutoPref] = useState(() => localStorage.getItem('wc:auto') === '1');
-  const auto = status === 'ready' ? autoPref : autoMode;
+  // Auto is always on; the preview shows the mode the session will start in.
+  const auto = status === 'ready' ? true : autoMode;
   const pausedInRest =
     status === 'paused' &&
     (state?.pausedFrom === 'resting' || state?.pausedFrom === 'exercise_complete');
@@ -526,12 +520,43 @@ export function ActiveWorkout() {
   const inStandingRest = breakSource === 'resting';
   /** The set just finished: the break is when its numbers get corrected, not the next. */
   const lastSet =
-    state.status === 'resting' && state.currentSetIndex > 0
+    breakSource === 'resting' && state.currentSetIndex > 0
       ? (record?.sets[state.currentSetIndex - 1] ?? null)
+      : null;
+  const lastLeft =
+    lastSet?.side === 'right' && record && state.currentSetIndex >= 2
+      ? (record.sets[state.currentSetIndex - 2] ?? null)
       : null;
   /** What a finished exercise recorded, for the break's sets/reps stepper. */
   const doneSets =
     record?.completedAt != null && exercise ? record.sets.length / (exercise.perHand ? 2 : 1) : 0;
+  const completedRows = state.exerciseRecords.flatMap((r) => r.sets).filter((set) => set.completed);
+  const totalReps = completedRows.reduce((n, set) => n + (set.actualReps ?? 0), 0);
+  const totalVolume = completedRows.reduce(
+    (n, set) => n + (set.actualWeightKg ?? 0) * (set.actualReps ?? 0),
+    0,
+  );
+  const resultLine = (set: SetRecord, left: SetRecord | null) => {
+    const unit = set.actualWeightKg != null ? ` · ${formatWeight(set.actualWeightKg, set.side != null)}` : '';
+    if (set.side === 'right' && left) {
+      return `L ${left.actualReps ?? 0} · R ${set.actualReps ?? 0} reps${unit}`;
+    }
+    return `${set.actualReps ?? 0} reps${unit}`;
+  };
+  const exerciseDone = exercise && record ? record.sets.filter((set) => set.completed) : [];
+  const exerciseReps = exerciseDone.reduce((n, set) => n + (set.actualReps ?? 0), 0);
+  const exerciseVolume = exerciseDone.reduce(
+    (n, set) => n + (set.actualWeightKg ?? 0) * (set.actualReps ?? 0),
+    0,
+  );
+  const canTogglePerHand =
+    !!exercise &&
+    !!record &&
+    record.completedAt == null &&
+    (status === 'ready' ||
+      status === 'exercise_active' ||
+      status === 'resting' ||
+      (status === 'paused' && state.pausedFrom !== 'exercise_complete'));
   const inExerciseBreak = breakSource === 'exercise_complete';
   const restIsTimed = state.restStartedAt != null && restLeft > 0;
   const stageElapsed =
@@ -630,20 +655,6 @@ export function ActiveWorkout() {
     if (state.status === 'paused') return pausedInRest ? 'Paused. Break.' : 'Paused. Set.';
     return '';
   })();
-
-  /**
-   * Auto timing: on the preview screen this is only the preference, since the clock
-   * starts with the session; once started it flips the live stage clock.
-   */
-  function toggleAuto() {
-    if (status === 'ready') {
-      const next = !autoPref;
-      setAutoPref(next);
-      localStorage.setItem('wc:auto', next ? '1' : '0');
-      return;
-    }
-    dispatch({ type: auto ? 'STOP_AUTO' : 'START_AUTO' });
-  }
 
   // Six XL digits cost 60 px of stage height; on a phone the drawing needs those.
   const bigNumber = 'text-5xl [@media(min-height:760px)]:text-6xl';
@@ -883,10 +894,35 @@ export function ActiveWorkout() {
           </div>
         )}
 
+        {inStandingRest && lastSet?.completed && record && (
+          <div
+            data-testid="rest-summary"
+            className="mt-2 shrink-0 rounded-xl border border-line bg-surface px-3 py-2"
+          >
+            <div className="flex items-baseline justify-between gap-2">
+              <p className="text-label uppercase tracking-label text-muted">Set done</p>
+              <p className="shrink-0 text-body tabular-nums text-muted">
+                {`${progress.done} of ${progress.total} sets`}
+              </p>
+            </div>
+            <p className="mt-0.5 truncate text-row font-semibold tabular-nums">
+              {resultLine(lastSet, lastLeft)}
+            </p>
+            <p className="truncate text-body text-muted">
+              {`${formatSet(lastSet.side, lastSet.setNumber, record.sets.length)} · ${exercise?.name ?? ''}`}
+            </p>
+            <p className="truncate text-body tabular-nums text-muted">
+              {`This session · ${totalReps} reps${
+                totalVolume > 0 ? ` · ${Math.round(totalVolume * 10) / 10} kg` : ''
+              }`}
+            </p>
+          </div>
+        )}
+
         {/* A break is when the set just logged gets corrected — it was 12, not 10. The
             numbers live on their own screen: the clock needs the room, and a mis-tap
             here should not rewrite history. */}
-        {exercise && lastSet?.completed && record && (
+        {exercise && lastSet?.completed && record && state.status === 'resting' && (
           <Button
             data-testid="edit-result"
             className="mt-2 h-11 shrink-0"
@@ -914,6 +950,42 @@ export function ActiveWorkout() {
                 </p>
               </div>
             )}
+          </div>
+        )}
+
+        {/* Decide the next set's reps and weight while the break runs: the draft is
+            already what the next set starts from. */}
+        {exercise && state.draft && state.status === 'resting' && (
+          <div
+            data-testid="stepper"
+            className="mt-2 shrink-0 rounded-2xl border border-line bg-surface px-3 py-1"
+          >
+            <SetEntry
+              compact
+              exercise={exercise}
+              draft={state.draft}
+              onChange={(draft) => dispatch({ type: 'SET_DRAFT', ...draft })}
+            />
+          </div>
+        )}
+
+        {inExerciseBreak && exercise && record && doneSets > 0 && (
+          <div
+            data-testid="rest-summary"
+            className="mt-2 shrink-0 rounded-xl border border-line bg-surface px-3 py-2"
+          >
+            <div className="flex items-baseline justify-between gap-2">
+              <p className="text-label uppercase tracking-label text-muted">Exercise done</p>
+              <p className="shrink-0 text-body tabular-nums text-muted">
+                {`${Math.round(doneSets)} ${Math.round(doneSets) === 1 ? 'set' : 'sets'}`}
+              </p>
+            </div>
+            <p className="mt-0.5 truncate text-row font-semibold tabular-nums">
+              {`${exerciseReps} reps${
+                exerciseVolume > 0 ? ` · ${Math.round(exerciseVolume * 10) / 10} kg` : ''
+              }`}
+            </p>
+            <p className="truncate text-body text-muted">{exercise.name}</p>
           </div>
         )}
 
@@ -1064,12 +1136,15 @@ export function ActiveWorkout() {
 
       <SessionMenu
         menuRef={menuDialog}
-        auto={auto}
+        perHand={exercise?.perHand ?? false}
+        canTogglePerHand={canTogglePerHand}
+        onPerHand={() => {
+          if (exercise) dispatch({ type: 'SET_PER_HAND', perHand: !exercise.perHand });
+        }}
         started={!isReady}
         keepAwake={keepAwake}
         wake={wake}
         onKeepAwake={toggleKeepAwake}
-        onAuto={toggleAuto}
         sound={sound}
         vibrate={vibrate}
         onSound={() => {
