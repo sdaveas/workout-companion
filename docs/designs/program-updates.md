@@ -16,9 +16,10 @@ an explicit tap.
    shows up as a change. `restUsed` is optional in the persisted state; old sessions read as empty.
 2. **Derive a plan, don't apply it.** `planProgramUpdate(session, program)` in
    `src/lib/programUpdate.ts` returns `{ name, lines, json }` or `null`:
+   - sets → the number of sets completed (a per-hand pair is one set), when it differs
    - weight → the value every completed set used, when it differs from the program
    - reps → the performed min–max, **only when it fell outside the prescribed range**
-   - rest → `restUsed[i]`, when it differs
+   - rest → `restUsed[exerciseIndex]`, matched by exercise id, when it differs
    - an exercise the user skipped → removed
    - no changes, or a plan that would empty the program → `null`
 3. **Mutate the stored program, not the session's copy.** The raw JSON comes from the program

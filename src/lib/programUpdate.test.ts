@@ -91,6 +91,101 @@ describe('program update plan', () => {
     expect(planProgramUpdate(s, program)).toBeNull();
   });
 
+  it('proposes a set count corrected during the exercise', () => {
+    let s = started();
+    s = reduce(s, { type: 'COMPLETE_SET', now: T0, reps: 9, weightKg: 20 });
+    s = reduce(s, { type: 'SKIP_REST', now: T0 });
+    s = reduce(s, { type: 'COMPLETE_SET', now: T0, reps: 9, weightKg: 20 });
+    expect(s.status).toBe('exercise_complete');
+
+    s = reduce(s, {
+      type: 'SET_EXERCISE_RESULT',
+      now: T0,
+      exerciseIndex: 0,
+      sets: 3,
+      reps: 9,
+    });
+    s = reduce(s, { type: 'NEXT_EXERCISE', now: T0 });
+    for (let i = 0; i < 4; i += 1) {
+      s = reduce(s, { type: 'COMPLETE_SET', now: T0, reps: 9, weightKg: null });
+      if (s.status === 'resting') s = reduce(s, { type: 'SKIP_REST', now: T0 });
+    }
+    s = reduce(s, { type: 'NEXT_EXERCISE', now: T0 });
+
+    const update = planProgramUpdate(s, program);
+    expect(update).not.toBeNull();
+    if (!update) return;
+    expect(update.lines).toHaveLength(1);
+    expect(update.lines[0]).toContain('2 sets → 3 sets');
+    const doc = JSON.parse(update.json);
+    expect(doc.exercises[0].sets).toBe(3);
+    expect(doc.exercises[0].reps).toEqual({ min: 8, max: 10 });
+  });
+
+  it('counts a per-hand set as one, not two rows', () => {
+    let s = started();
+    for (let i = 0; i < 2; i += 1) {
+      s = reduce(s, { type: 'COMPLETE_SET', now: T0, reps: 9, weightKg: 20 });
+      if (s.status === 'resting') s = reduce(s, { type: 'SKIP_REST', now: T0 });
+    }
+    s = reduce(s, { type: 'NEXT_EXERCISE', now: T0 });
+    for (let i = 0; i < 4; i += 1) {
+      s = reduce(s, { type: 'COMPLETE_SET', now: T0, reps: 9, weightKg: null });
+      if (s.status === 'resting') s = reduce(s, { type: 'SKIP_REST', now: T0 });
+    }
+    expect(s.status).toBe('exercise_complete');
+    s = reduce(s, {
+      type: 'SET_EXERCISE_RESULT',
+      now: T0,
+      exerciseIndex: 1,
+      sets: 3,
+      reps: 9,
+    });
+    s = reduce(s, { type: 'NEXT_EXERCISE', now: T0 });
+
+    const update = planProgramUpdate(s, program);
+    expect(update).not.toBeNull();
+    if (!update) return;
+    expect(update.lines).toHaveLength(1);
+    expect(update.lines[0]).toContain('2 sets → 3 sets');
+    const doc = JSON.parse(update.json);
+    expect(doc.exercises[1].sets).toBe(3);
+  });
+
+  it('matches rest by exercise id when the program was reordered after starting', () => {
+    let s = started();
+    // Finish press exactly as prescribed.
+    for (let i = 0; i < 2; i += 1) {
+      s = reduce(s, { type: 'COMPLETE_SET', now: T0, reps: 9, weightKg: 20 });
+      if (s.status === 'resting') s = reduce(s, { type: 'SKIP_REST', now: T0 });
+    }
+    s = reduce(s, { type: 'NEXT_EXERCISE', now: T0 });
+    // Take 15s more between row sets, and nothing else outside the plan.
+    s = reduce(s, { type: 'COMPLETE_SET', now: T0, reps: 9, weightKg: null });
+    s = reduce(s, { type: 'COMPLETE_SET', now: T0, reps: 9, weightKg: null });
+    s = reduce(s, { type: 'ADJUST_REST', now: T0, seconds: 15 });
+    s = reduce(s, { type: 'SKIP_REST', now: T0 });
+    for (let i = 0; i < 2; i += 1) {
+      s = reduce(s, { type: 'COMPLETE_SET', now: T0, reps: 9, weightKg: null });
+      if (s.status === 'resting') s = reduce(s, { type: 'SKIP_REST', now: T0 });
+    }
+    s = reduce(s, { type: 'NEXT_EXERCISE', now: T0 });
+
+    const reorderedRaw = JSON.parse(source);
+    reorderedRaw.exercises.reverse();
+    const reordered = parseProgram(JSON.stringify(reorderedRaw));
+    if (!reordered.ok) throw new Error('reordered program must parse');
+
+    const update = planProgramUpdate(s, reordered.program);
+    expect(update).not.toBeNull();
+    if (!update) return;
+    expect(update.lines).toHaveLength(1);
+    expect(update.lines[0]).toContain('Dumbbell Row: 60s rest → 75s rest');
+    const doc = JSON.parse(update.json);
+    expect(doc.exercises.find((e: { id: string }) => e.id === 'press').rest_seconds).toBe(60);
+    expect(doc.exercises.find((e: { id: string }) => e.id === 'row').rest_seconds).toBe(75);
+  });
+
   it('says nothing when the session matched the program', () => {
     let s = started();
     s = reduce(s, { type: 'COMPLETE_SET', now: T0, reps: 9, weightKg: 20 });

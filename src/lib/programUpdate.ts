@@ -35,7 +35,10 @@ interface RawExercise {
 }
 
 export function planProgramUpdate(session: WorkoutState, program: Program): ProgramUpdate | null {
-  const records = new Map(session.exerciseRecords.map((r) => [r.exerciseId, r]));
+  const records = new Map(
+    session.exerciseRecords.map((record, index) => [record.exerciseId, { record, index }]),
+  );
+  const prescribed = new Map(program.exercises.map((e) => [e.id, e]));
   const restUsed = session.restUsed ?? [];
   const lines: string[] = [];
 
@@ -48,12 +51,13 @@ export function planProgramUpdate(session: WorkoutState, program: Program): Prog
   if (!Array.isArray(doc.exercises)) return null;
 
   const kept: RawExercise[] = [];
-  doc.exercises.forEach((raw, i) => {
-    const record = records.get(raw.id);
-    if (!record) {
+  doc.exercises.forEach((raw) => {
+    const found = records.get(raw.id);
+    if (!found) {
       kept.push(raw);
       return;
     }
+    const { record, index } = found;
 
     const completed = record.sets.filter((s) => s.completed);
     if (record.skipped) {
@@ -67,10 +71,21 @@ export function planProgramUpdate(session: WorkoutState, program: Program): Prog
     }
 
     const parts: string[] = [];
+    const current = prescribed.get(raw.id);
+
+    // A per-hand set logs one row per hand, so its set count is a row pair.
+    const perHand = current?.perHand ?? (raw.per_hand === true || raw.weight?.per_hand === true);
+    const factor = perHand ? 2 : 1;
+    const doneSets = completed.length / factor;
+    if (Number.isInteger(doneSets) && doneSets > 0 && raw.sets !== doneSets) {
+      const before = raw.sets;
+      raw.sets = doneSets;
+      parts.push(`${before} sets → ${doneSets} sets`);
+    }
 
     const weights = completed.map((s) => s.actualWeightKg).filter((w): w is number => w != null);
     const sameWeight = weights.length === completed.length && new Set(weights).size === 1;
-    const target = program.exercises.find((e) => e.id === raw.id)?.weightKg ?? null;
+    const target = current?.weightKg ?? null;
     if (sameWeight && round2(weights[0]) !== round2(target ?? -1)) {
       const kg = round2(weights[0]);
       const perHand = raw.weight?.per_hand === true;
@@ -99,7 +114,7 @@ export function planProgramUpdate(session: WorkoutState, program: Program): Prog
       }
     }
 
-    const chosen = restUsed[i];
+    const chosen = restUsed[index];
     if (chosen != null && chosen !== raw.rest_seconds) {
       parts.push(`${restLabel(raw.rest_seconds ?? 0)} → ${restLabel(chosen)}`);
       raw.rest_seconds = chosen;
