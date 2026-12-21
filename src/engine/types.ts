@@ -115,8 +115,18 @@ export type WorkoutEvent =
       weightKg: number | null;
     }
   | { type: 'SET_DRAFT'; now: number; reps: number; weightKg: number | null }
-  /** Correct what a finished exercise did: its set count and the reps in them. */
-  | { type: 'SET_EXERCISE_RESULT'; now: number; exerciseIndex: number; sets: number; reps: number }
+  /**
+   * Correct what a finished exercise did: its set count and the reps in them.
+   * `repsBySet` supplies one rep count per set; `reps` is the fallback for older callers.
+   */
+  | {
+      type: 'SET_EXERCISE_RESULT';
+      now: number;
+      exerciseIndex: number;
+      sets: number;
+      reps: number;
+      repsBySet?: number[];
+    }
   | { type: 'PAUSE'; now: number }
   | { type: 'RESUME'; now: number }
   | { type: 'ADJUST_REST'; now: number; seconds: number }

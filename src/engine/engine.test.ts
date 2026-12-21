@@ -820,6 +820,78 @@ describe('correct the exercise just finished', () => {
       ).toThrow(InvalidArgument);
     }
   });
+
+  it('takes a different rep count for each set', () => {
+    const s = reduce(finishedFirst(), {
+      type: 'SET_EXERCISE_RESULT',
+      now: T0 + 10_000,
+      exerciseIndex: 0,
+      sets: 3,
+      reps: 10,
+      repsBySet: [12, 9, 7],
+    });
+    expect(s.exerciseRecords[0].sets.map((x) => x.actualReps)).toEqual([12, 9, 7]);
+    expect(summarize(s, T0 + 10_000).totalReps).toBe(28);
+  });
+
+  it('applies one rep count to both hands of a per-hand set', () => {
+    const oneArm: Program = {
+      ...program,
+      exercises: [{ ...program.exercises[1], perHand: true, sets: 2, restSeconds: 0 }],
+    };
+    let s = reduce(createSession(oneArm, T0, 'sid'), { type: 'START', now: T0 });
+    for (let i = 0; i < 4; i += 1) {
+      s = reduce(s, { type: 'COMPLETE_SET', now: T0, reps: 8, weightKg: 5 });
+    }
+    const edited = reduce(s, {
+      type: 'SET_EXERCISE_RESULT',
+      now: T0 + 10_000,
+      exerciseIndex: 0,
+      sets: 2,
+      reps: 8,
+      repsBySet: [11, 6],
+    });
+    expect(edited.exerciseRecords[0].sets.map((x) => x.actualReps)).toEqual([11, 11, 6, 6]);
+  });
+
+  it('corrects a completed session from the summary, including its set count', () => {
+    const done = completeAll(started());
+    expect(done.status).toBe('completed');
+    const edited = reduce(done, {
+      type: 'SET_EXERCISE_RESULT',
+      now: T0 + 999_000,
+      exerciseIndex: 0,
+      sets: 2,
+      reps: 8,
+      repsBySet: [8, 6],
+    });
+    expect(edited.status).toBe('completed');
+    expect(edited.exerciseRecords[0].sets.map((x) => x.actualReps)).toEqual([8, 6]);
+  });
+
+  it('requires one valid rep count per set', () => {
+    const before = finishedFirst();
+    expect(() =>
+      reduce(before, {
+        type: 'SET_EXERCISE_RESULT',
+        now: T0,
+        exerciseIndex: 0,
+        sets: 3,
+        reps: 8,
+        repsBySet: [8, 9],
+      }),
+    ).toThrow(InvalidArgument);
+    expect(() =>
+      reduce(before, {
+        type: 'SET_EXERCISE_RESULT',
+        now: T0,
+        exerciseIndex: 0,
+        sets: 3,
+        reps: 8,
+        repsBySet: [8, 101, 9],
+      }),
+    ).toThrow(InvalidArgument);
+  });
 });
 
 describe('edit reps during the break between sets', () => {

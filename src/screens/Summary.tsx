@@ -13,6 +13,7 @@ import { ShareIcon } from '../components/ui/icons';
 import { usePrograms } from '../store/programsStore';
 import { Button } from '../components/ui/Button';
 import { CoachChat } from '../components/ui/CoachChat';
+import { ExerciseResultEdit } from '../components/workout/ExerciseResultEdit';
 import { coachBrief } from '../lib/coachBrief';
 
 function Stat({ label, value, unit }: { label: string; value: string; unit?: string }) {
@@ -41,6 +42,7 @@ export function Summary() {
   const [updateState, setUpdateState] = useState<'idle' | 'busy' | 'applied' | 'dismissed'>('idle');
   const [shareNote, setShareNote] = useState<string | null>(null);
   const [share, setShare] = useState<SessionShare | null>(null);
+  const [editing, setEditing] = useState<number | null>(null);
 
   useEffect(() => {
     if (!param) return;
@@ -126,6 +128,7 @@ export function Summary() {
 
   useEffect(() => {
     setNotes(source?.notes ?? '');
+    setEditing(null);
     // ponytail: seed notes once per session; later updates come from the store.
   }, [param, row?.id, live?.sessionId]);
 
@@ -222,12 +225,12 @@ export function Summary() {
       <section className="mt-6">
         <p className="text-label uppercase tracking-label text-muted">Exercises</p>
         <ul className="mt-3 space-y-2">
-          {summary.exercises.map((ex) => {
+          {summary.exercises.map((ex, index) => {
             const done = ex.sets.filter((x) => x.completed).length;
             return (
               <li key={ex.exerciseId} className="rounded-xl border border-line bg-surface px-4 py-3">
-                <div className="flex items-baseline justify-between gap-3">
-                  <p className="text-row font-medium">{ex.name}</p>
+                <div className="flex items-center justify-between gap-3">
+                  <p className="min-w-0 flex-1 truncate text-row font-medium">{ex.name}</p>
                   <p className="shrink-0 text-body text-muted">
                     {ex.skipped
                       ? summary.endedEarly && done === 0
@@ -235,6 +238,16 @@ export function Summary() {
                         : 'skipped'
                       : `${done} / ${ex.sets.length} sets`}
                   </p>
+                  {done > 0 && (
+                    <button
+                      type="button"
+                      aria-label={`Edit ${ex.name}`}
+                      onClick={() => setEditing(index)}
+                      className="h-9 shrink-0 rounded-lg border border-line px-3 text-body text-muted"
+                    >
+                      Edit
+                    </button>
+                  )}
                 </div>
                 {!ex.skipped && (
                   <p className="mt-1 font-mono text-body leading-relaxed text-muted">
@@ -343,6 +356,29 @@ export function Summary() {
           label: 'Ask the coach about this session',
         }}
       />
+
+      {editing != null &&
+        source &&
+        source.program.exercises[editing] &&
+        source.exerciseRecords[editing] && (
+          <ExerciseResultEdit
+            key={`${source.sessionId}-${editing}`}
+            exercise={source.program.exercises[editing]}
+            record={source.exerciseRecords[editing]}
+            onClose={() => setEditing(null)}
+            onSave={(value) => {
+              const exerciseIndex = editing;
+              setEditing(null);
+              void apply({
+                type: 'SET_EXERCISE_RESULT',
+                exerciseIndex,
+                sets: value.sets,
+                reps: value.reps[0] ?? 0,
+                repsBySet: value.reps,
+              });
+            }}
+          />
+        )}
 
       {/* Pinned: the exit used to sit 850 px down the page on a 390-wide phone. */}
       <div className="sticky bottom-0 z-10 -mx-5 mt-8 flex gap-2 border-t border-line bg-ink px-5 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3">
