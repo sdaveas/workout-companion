@@ -12,7 +12,7 @@
     -->
     <script>
       (function () {
-        var match = location.pathname.match(/^(.*)\/share\/([A-Za-z0-9_-]+)\/?$/);
+        var match = location.pathname.match(/^(.*)\/(?:share|add)\/([A-Za-z0-9_-]+)\/?$/);
         // The prefix keeps a project site working: /<repo>/share/x stays under /<repo>/.
         location.replace(match ? match[1] + '/#/share/' + match[2] : '/');
       })();

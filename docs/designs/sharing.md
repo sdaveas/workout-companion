@@ -11,7 +11,7 @@ something else.
 
 ## Technical Plan
 
-**The program travels inside the link.** `#/add/<payload>`, where the payload is
+**The program travels inside the link.** `#/share/<payload>`, where the payload is
 `base64url(gzip(minified program JSON))`. Nothing is hosted, nothing is uploaded and no account
 exists. A six-exercise program is ~1000 characters; a one-exercise program is ~220.
 
@@ -20,7 +20,7 @@ exists. A six-exercise program is ~1000 characters; a one-exercise program is ~2
 - `src/lib/identity.ts` — one rule for every save path: **a program never silently replaces
   another one.** Same name (case/space-insensitive), or the same id when creating, means the
   user picks a name instead.
-- The receiver is never auto-imported into: `#/add/…` decodes, validates through the existing
+- The receiver is never auto-imported into: `#/share/…` decodes, validates through the existing
   `parseProgram`, and renders a card with the program's contents.
 - `Save` → `Add to my routines`. A clash → `NameConflict`: the reason plus a name field
   prefilled with the next free name (`Workout B (2)`), then the program is written beside the
@@ -54,7 +54,7 @@ exists. A six-exercise program is ~1000 characters; a one-exercise program is ~2
 | `src/lib/share.ts` | encode/decode/`shareUrl` |
 | `src/lib/identity.ts` | `sameName`, `conflictingProgram`, `uniqueName`, `uniqueId`, `renameProgram`, `withIdentity`, `suggestedName` |
 | `src/components/programs/NameConflict.tsx` | the rename panel, shared by the builder and the link screen |
-| `src/screens/AddShared.tsx` | `#/add` route: decode → summary → add, or rename |
+| `src/screens/AddShared.tsx` | `#/share` route: decode → summary → add, or rename |
 | `src/store/programsStore.ts` | `conflict` replaces `duplicateId`; `save({ update, name })` |
 | `src/screens/Programs.tsx` | `Share` button, conflict panel, row layout for three actions |
 | `src/engine/rest.ts` | remaining rest clamped to the duration (a stale clock read showed 02:01 for a 2:00 rest) |
@@ -89,7 +89,7 @@ numbers at all.
 
 ## Technical Plan
 
-**One payload, one route, one screen.** Every share produces `#/add/<payload>`, and every
+**One payload, one route, one screen.** Every share produces `#/share/<payload>`, and every
 receiver lands on the same screen.
 
 - A session travels as the *same* wire tuple with an optional 4th slot: one entry per exercise,
@@ -125,7 +125,7 @@ receiver lands on the same screen.
 
 ## Alternatives
 
-- **A second route for workouts (`#/add/<payload>/<numbers>`).** Two decoders, two screens, and
+- **A second route for workouts (`#/share/<payload>/<numbers>`).** Two decoders, two screens, and
   a chat client that trims the tail of a long URL silently drops the numbers half.
 - **Bumping the payload prefix to `2`.** The prefix is how the decoder tells the compact form
   from a legacy raw-JSON link; changing it makes every link already sent undecodable. The
