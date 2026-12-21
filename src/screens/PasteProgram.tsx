@@ -430,7 +430,11 @@ export function PasteProgram({ initial, from }: { initial?: string; from?: strin
                 </div>
               )}
               <p className="mt-3 rounded-lg border border-accent/40 bg-accent/10 px-3 py-2 text-body">
-                This replaces the copy saved here. The days you picked stay as they are.
+                {offers[0].scheduleDays.length === 0 ||
+                (offers[0].scheduleDays.length === updating.scheduleDays.length &&
+                  offers[0].scheduleDays.every((day) => updating.scheduleDays.includes(day)))
+                  ? 'This replaces the copy saved here. The days you picked stay as they are.'
+                  : `This replaces the copy saved here. The schedule changes from ${formatDays(updating.scheduleDays)} to ${formatDays(offers[0].scheduleDays)}.`}
               </p>
             </>
           )}

@@ -23,8 +23,36 @@ workout, every program and the last few sessions; history and import/export sit 
 See `docs/phase-status.md`.
 
 Storage: everything lives in this browser profile — IndexedDB (`workout-companion`) plus a
-localStorage mirror of the active session. No server. A fresh profile starts empty: Home
-sends you to Programs.
+localStorage mirror of the active session. Your data has no server. A fresh profile starts
+empty: Home sends you to Programs.
+
+## Native AI coach
+
+The **Coach** (`#/coach`) talks about training, reviews history, and proposes program and
+schedule changes. A reply is scanned for a json program, diffed, and shown for confirmation —
+nothing is saved until **Apply**, through the same write path as a pasted reply. ChatGPT and
+other assistants remain available through the paste loop. Design:
+`docs/designs/native-ai-trainer.md`.
+
+The model lives behind one stateless Cloudflare Worker (`worker/coach.ts`): it holds the key,
+prefixes its own system prompt (client `system` turns are dropped), enforces 32 KB / 40-message
+limits, streams SSE straight back, and applies a per-address rate limit. Configure it in
+`worker/wrangler.toml` and with a secret:
+
+| Setting | Where | Purpose |
+|---|---|---|
+| `AI_API_KEY` | `wrangler secret put AI_API_KEY` | Provider key, never sent to the browser |
+| `AI_MODEL` | `wrangler.toml` var | Paid/fallback model name |
+| `AI_BASE` | `wrangler.toml` var | OpenAI-compatible provider base URL |
+| `AI_FREE_MODEL`, `AI_FREE_BASE` | `wrangler.toml` vars | Optional zero-priced model tried first |
+| `ALLOWED_ORIGIN` | `wrangler.toml` var | Comma-separated allowed browser origins |
+| `MAX_TOKENS` | `wrangler.toml` var | Per-reply token ceiling |
+| `RATE` (`[[ratelimits]]`) | `wrangler.toml` binding | Per-address request limit |
+| `VITE_COACH_ENDPOINT` | Pages build var | Public Worker URL; defaults to `https://coach.br3.space/chat` |
+
+```bash
+cd worker && npx wrangler deploy
+```
 
 Moving data: **Import** / **Export** in the header. Tick programs, history, or both, then
 Google Drive or a file. A copy, not a sync: nothing happens on its own, and the file is

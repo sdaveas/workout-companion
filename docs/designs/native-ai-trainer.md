@@ -1,6 +1,6 @@
 # Native AI trainer — one stateless endpoint, the loop stays in the app
 
-Status: proposed · Owner: Stelios · Revisits `coach-loop.md:180-182` · Issue #4
+Status: implemented · Owner: Stelios · Revisits `coach-loop.md:180-182` · Issue #4
 
 ## Problem
 

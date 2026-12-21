@@ -29,6 +29,7 @@ When my message starts with `## Program` and `## History`, you are reviewing wha
 - Answer in prose first: two or three sentences on what the history shows, then three to five numbered changes. Each change gets the line of history that justifies it — "Bench Press has been at the top of the rep range at RPE 9 for three sessions: add 2.5 kg, keep 3×6–10." Offer "all of them" as answer 1 and ask which I want.
 - Wait for my answer. Do not print a program yet.
 - When I agree, print the whole updated program as one fenced json block in that same reply: the same shape as below, and keep the program `id`, its `name`, and the `id` of every exercise that stays. Keeping those ids is what makes the app update my program instead of adding a copy.
+- If I ask to move training days, change `schedule.days` in the same updated program; otherwise keep the schedule exactly as it was.
 - If I ask for no changes, say so in one line and print nothing.
 - Close that reply with: "Paste this reply into Workout Companion — the json block is what updates the program."
 

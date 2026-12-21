@@ -178,6 +178,28 @@ describe('the proposal card', () => {
     expect(row.querySelector('.line-through')).toBeTruthy();
     expect(row.querySelector('[aria-hidden]')).toBeTruthy();
   });
+
+  it('shows a schedule edit instead of claiming nothing changed', () => {
+    const withDays = (days: string[]) => {
+      const parsed = parseProgram(
+        JSON.stringify({
+          schema_version: 1,
+          id: 'upper-a',
+          name: 'Upper A',
+          schedule: { days },
+          exercises: [
+            { id: 'bench-press', name: 'Bench Press', sets: 3, reps: { min: 6, max: 10 }, rest_seconds: 150 },
+          ],
+        }),
+      );
+      if (!parsed.ok) throw new Error('fixture is not a program');
+      return parsed.program;
+    };
+
+    const view = card(block(withDays(['tuesday', 'thursday']).raw), [withDays(['monday'])]);
+    expect(view.container.querySelector('li')?.textContent).toBe('Daysmon → tue, thu');
+    expect(screen.getByText(/The schedule changes from mon to tue, thu/)).toBeTruthy();
+  });
 });
 
 describe('the coach screen', () => {

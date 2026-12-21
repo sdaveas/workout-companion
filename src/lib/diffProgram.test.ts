@@ -100,6 +100,22 @@ describe('diffPrograms', () => {
     const swapped = program({ exercises: [...program().exercises].reverse() });
     expect(diffPrograms(program(), swapped)).toEqual(['Order of the exercises changed']);
   });
+
+  it('reports a schedule move, including clearing or adding days', () => {
+    expect(diffPrograms(program(), program({ scheduleDays: ['tuesday', 'thursday'] }))).toEqual([
+      'Schedule: any day → tue, thu',
+    ]);
+    expect(
+      diffPrograms(program({ scheduleDays: ['monday'] }), program({ scheduleDays: ['wednesday'] })),
+    ).toEqual(['Schedule: mon → wed']);
+    // Day order does not matter: the week reads Monday-first everywhere else too.
+    expect(
+      diffPrograms(
+        program({ scheduleDays: ['thursday', 'monday'] }),
+        program({ scheduleDays: ['monday', 'thursday'] }),
+      ),
+    ).toEqual([]);
+  });
 });
 
 describe('diffChanges', () => {
