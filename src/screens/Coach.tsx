@@ -492,6 +492,7 @@ function Row({
 /** The word beside each pair, so a row says what moved before it says how. */
 const FIELD: Record<ChangePart['field'], string> = {
   name: 'Name',
+  schedule: 'Days',
   sets: 'Sets',
   reps: 'Reps',
   weight: 'Weight',
@@ -506,8 +507,9 @@ function ChangeLine({ change }: { change: ChangeItem }) {
 
   return (
     <>
-      {/* A rename is about the program, so its field label stands in for the name. */}
-      {change.kind !== 'renamed' && (
+      {/* A rename or schedule move is about the program, so its field label stands
+          in for the name. */}
+      {change.kind !== 'renamed' && change.kind !== 'scheduled' && (
         <p
           className={`truncate text-row font-medium ${
             change.kind === 'removed' ? 'text-danger line-through' : ''
@@ -623,7 +625,16 @@ export function ProposalCard({
 
       <p className="mt-3 text-body text-muted">
         {replaces ? (
-          <>This replaces the copy saved here. The days you picked stay as they are.</>
+          program.scheduleDays.length === 0 ||
+          (program.scheduleDays.length === replaces.scheduleDays.length &&
+            program.scheduleDays.every((day) => replaces.scheduleDays.includes(day))) ? (
+            <>This replaces the copy saved here. The days you picked stay as they are.</>
+          ) : (
+            <>
+              This replaces the copy saved here. The schedule changes from{' '}
+              {formatDays(replaces.scheduleDays)} to {formatDays(program.scheduleDays)}.
+            </>
+          )
         ) : (
           <>Its ids are checked first: a clash becomes a copy, never an overwrite.</>
         )}

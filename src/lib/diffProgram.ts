@@ -1,4 +1,5 @@
 import type { Program } from '../engine/types';
+import { formatDays } from './format';
 
 /**
  * What a coach's reply would change, in words a lifter reads on a phone. One line per
@@ -20,7 +21,7 @@ const restLabel = (seconds: number) => (seconds === 0 ? 'no rest' : `${seconds}s
 const joined = (parts: Array<Pick<ChangePart, 'before' | 'after'>>) =>
   parts.map((part) => `${part.before} → ${part.after}`).join(', ');
 
-export type ChangeKind = 'renamed' | 'added' | 'changed' | 'removed' | 'reordered';
+export type ChangeKind = 'renamed' | 'scheduled' | 'added' | 'changed' | 'removed' | 'reordered';
 
 export interface ChangeItem {
   kind: ChangeKind;
@@ -39,7 +40,7 @@ export interface ChangeItem {
 
 export interface ChangePart {
   /** What moved: the word the card puts over the two halves. */
-  field: 'sets' | 'reps' | 'weight' | 'rest' | 'name';
+  field: 'sets' | 'reps' | 'weight' | 'rest' | 'name' | 'schedule';
   before: string;
   after: string;
 }
@@ -51,6 +52,22 @@ export function diffChanges(before: Program, after: Program): ChangeItem[] {
       { field: 'name', before: `"${before.name}"`, after: `"${after.name}"` },
     ];
     changes.push({ kind: 'renamed', name: after.name, text: `Name: ${joined(parts)}`, parts });
+  }
+
+  // The schedule lives in the program, so a coach can move the days too. Report it
+  // like every other change instead of showing a card that says nothing changed.
+  const beforeDays = formatDays(before.scheduleDays);
+  const afterDays = formatDays(after.scheduleDays);
+  if (beforeDays !== afterDays) {
+    const parts: ChangePart[] = [
+      { field: 'schedule', before: beforeDays, after: afterDays },
+    ];
+    changes.push({
+      kind: 'scheduled',
+      name: after.name,
+      text: `Schedule: ${joined(parts)}`,
+      parts,
+    });
   }
 
   const old = new Map(before.exercises.map((e) => [e.id, e]));
