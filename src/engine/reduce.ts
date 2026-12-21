@@ -86,7 +86,7 @@ function handle(s: WorkoutState, e: WorkoutEvent): WorkoutState | null {
       return inStatus(s, ['exercise_active', 'resting']) ? setDraft(s, e) : null;
 
     case 'SET_EXERCISE_RESULT':
-      return inStatus(s, ['exercise_active', 'resting', 'exercise_complete'])
+      return inStatus(s, ['exercise_active', 'resting', 'exercise_complete', 'completed'])
         ? setExerciseResult(s, e)
         : null;
 
@@ -558,26 +558,41 @@ function setExerciseResult(s: WorkoutState, e: Extract<WorkoutEvent, { type: 'SE
   const record = s.exerciseRecords[e.exerciseIndex];
   const exercise = s.program.exercises[e.exerciseIndex];
   if (!record || !exercise) throw new InvalidArgument('No such exercise.');
-  if (record.completedAt == null) throw new InvalidArgument('That exercise is not finished.');
+  // During a workout only a finished exercise has a result to correct; on the
+  // summary any exercise with logged sets can be corrected, even after an early end.
+  const hasResult =
+    record.completedAt != null ||
+    (s.status === 'completed' && record.sets.some((set) => set.completed));
+  if (!hasResult) throw new InvalidArgument('That exercise is not finished.');
 
   const reps = checkReps(e.reps);
   if (reps > 100) throw new InvalidArgument('Reps must be 0 to 100.');
   if (!isInt(e.sets) || e.sets < 1 || e.sets > 20) {
     throw new InvalidArgument('Sets must be 1 to 20.');
   }
+  const repsBySet = (e.repsBySet ?? Array.from({ length: e.sets }, () => reps)).map((value) => {
+    const checked = checkReps(value);
+    if (checked > 100) throw new InvalidArgument('Reps must be 0 to 100.');
+    return checked;
+  });
+  if (repsBySet.length !== e.sets) {
+    throw new InvalidArgument('Expected one rep count per set.');
+  }
 
   // A per-hand exercise logs one row per hand, so its set count is a row pair.
   const factor = exercise.perHand ? 2 : 1;
+  const repsFor = (row: number) => repsBySet[Math.floor(row / factor)] ?? reps;
   const rows: SetRecord[] = Array.from({ length: e.sets * factor }, (_, n) => {
     const old = record.sets[n];
+    const setReps = repsFor(n);
     // A skipped set is not a set that was done: it keeps its own row.
-    if (old) return old.skipped ? old : { ...old, actualReps: reps };
+    if (old) return old.skipped ? old : { ...old, actualReps: setReps };
     return {
       setNumber: n + 1,
       side: exercise.perHand ? ((n % 2 === 0 ? 'left' : 'right') as 'left' | 'right') : null,
-      targetReps: { min: reps, max: reps },
+      targetReps: { min: setReps, max: setReps },
       targetWeightKg: exercise.weightKg,
-      actualReps: reps,
+      actualReps: setReps,
       actualWeightKg: exercise.weightKg,
       completed: true,
       skipped: false,

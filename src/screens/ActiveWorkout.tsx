@@ -23,7 +23,8 @@ import type { ProgramExercise, SetRecord, WorkoutAction, WorkoutState } from '..
 import { ExerciseDetails } from '../components/exercise/ExerciseDetails';
 import { ExerciseImage } from '../components/exercise/ExerciseImage';
 import { ExerciseMotion } from '../components/exercise/ExerciseMotion';
-import { CompactStepper, SetEntry } from '../components/workout/SetEntry';
+import { SetEntry } from '../components/workout/SetEntry';
+import { ExerciseResultEdit } from '../components/workout/ExerciseResultEdit';
 import { ProgressBar } from '../components/workout/ProgressBar';
 import { Banner } from '../components/ui/Banner';
 import { Button } from '../components/ui/Button';
@@ -191,41 +192,31 @@ function MenuRow({
 
 /** One row per remaining exercise; the one about to start is lit up. */
 /**
- * The numbers a break is about, on their own screen: the set just logged (reps and
- * weight), or the exercise just finished (sets and reps). Cancel throws the draft away,
- * Save writes it once, so a slip of a thumb cannot rewrite a set.
+ * The set just logged, on its own screen: reps and weight. Cancel throws the draft
+ * away, Save writes it once, so a slip of a thumb cannot rewrite a set.
  */
 function ResultEdit({
-  mode,
   exercise,
   lastSet,
   total,
-  sets,
-  reps,
   onSave,
   onClose,
 }: {
-  mode: 'set' | 'exercise';
   exercise: ProgramExercise;
-  lastSet: SetRecord | null;
+  lastSet: SetRecord;
   total: number;
-  sets: number;
-  reps: number;
-  onSave: (value: { reps: number; weightKg: number | null; sets: number }) => void;
+  onSave: (value: { reps: number; weightKg: number | null }) => void;
   onClose: () => void;
 }) {
   const [draft, setDraft] = useState({
-    reps,
-    weightKg: lastSet?.actualWeightKg ?? exercise.weightKg ?? null,
+    reps: lastSet.actualReps ?? exercise.reps.min,
+    weightKg: lastSet.actualWeightKg ?? exercise.weightKg ?? null,
   });
-  const [setCount, setSetCount] = useState(sets);
 
   return (
     <div className="absolute inset-0 z-40 flex flex-col overflow-y-auto bg-ink px-5 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-[max(1rem,env(safe-area-inset-top))]">
       <div className="flex items-center justify-between">
-        <p className="text-label uppercase tracking-label text-muted">
-          {mode === 'set' ? 'Correct the set' : 'Correct the exercise'}
-        </p>
+        <p className="text-label uppercase tracking-label text-muted">Correct the set</p>
         <button
           type="button"
           aria-label="Close"
@@ -237,34 +228,11 @@ function ResultEdit({
       </div>
       <h2 className="mt-1 truncate text-screen font-semibold">{exercise.name}</h2>
       <p className="mt-0.5 text-body text-muted">
-        {mode === 'set' && lastSet
-          ? `Set ${formatSet(lastSet.side, lastSet.setNumber, total)} · what you actually did`
-          : 'What you actually did, set by set'}
+        {`Set ${formatSet(lastSet.side, lastSet.setNumber, total)} · what you actually did`}
       </p>
 
       <div className="mt-4 rounded-2xl border border-line bg-surface px-4 py-2">
-        {mode === 'set' ? (
-          <SetEntry exercise={exercise} draft={draft} onChange={setDraft} />
-        ) : (
-          <div className="divide-y divide-line">
-            <CompactStepper
-              label="Sets"
-              value={setCount}
-              display={String(setCount)}
-              step={1}
-              min={1}
-              onChange={setSetCount}
-            />
-            <CompactStepper
-              label="Reps"
-              value={draft.reps}
-              display={String(draft.reps)}
-              step={1}
-              min={0}
-              onChange={(next) => setDraft({ ...draft, reps: next })}
-            />
-          </div>
-        )}
+        <SetEntry exercise={exercise} draft={draft} onChange={setDraft} />
       </div>
 
       <p className="mt-3 text-body text-muted">
@@ -275,11 +243,7 @@ function ResultEdit({
         <Button className="h-12 flex-1" onClick={onClose}>
           Cancel
         </Button>
-        <Button
-          variant="primary"
-          className="h-12 flex-[2]"
-          onClick={() => onSave({ ...draft, sets: setCount })}
-        >
+        <Button variant="primary" className="h-12 flex-[2]" onClick={() => onSave(draft)}>
           Save
         </Button>
       </div>
@@ -568,10 +532,6 @@ export function ActiveWorkout() {
   /** What a finished exercise recorded, for the break's sets/reps stepper. */
   const doneSets =
     record?.completedAt != null && exercise ? record.sets.length / (exercise.perHand ? 2 : 1) : 0;
-  const doneReps =
-    record?.sets.find((x) => x.completed && x.actualReps != null)?.actualReps ??
-    exercise?.reps.max ??
-    0;
   const inExerciseBreak = breakSource === 'exercise_complete';
   const restIsTimed = state.restStartedAt != null && restLeft > 0;
   const stageElapsed =
@@ -979,7 +939,7 @@ export function ActiveWorkout() {
                 className="mt-2 h-11 shrink-0"
                 onClick={() => setEditing('exercise')}
               >
-                {`Edit ${exercise.name} · ${doneSets} × ${doneReps}`}
+                {`Edit ${exercise.name} · ${doneSets} ${doneSets === 1 ? 'set' : 'sets'}`}
               </Button>
             )}
 
@@ -1168,35 +1128,40 @@ export function ActiveWorkout() {
         </div>
       </dialog>
 
-      {editing && exercise && (
+      {editing === 'set' && exercise && lastSet?.completed && (
         <ResultEdit
-          mode={editing}
           exercise={exercise}
           lastSet={lastSet}
           total={record?.sets.length ?? 0}
-          sets={doneSets}
-          reps={doneReps}
           onClose={() => setEditing(null)}
           onSave={(value) => {
-            if (editing === 'set' && lastSet) {
-              dispatch({
-                type: 'UPDATE_SET_RESULT',
-                exerciseIndex: state.currentExerciseIndex,
-                setNumber: lastSet.setNumber,
-                reps: value.reps,
-                weightKg: value.weightKg,
-              });
-              // The next set starts from the number just corrected.
-              dispatch({ type: 'SET_DRAFT', reps: value.reps, weightKg: value.weightKg });
-            }
-            if (editing === 'exercise') {
-              dispatch({
-                type: 'SET_EXERCISE_RESULT',
-                exerciseIndex: state.currentExerciseIndex,
-                sets: value.sets,
-                reps: value.reps,
-              });
-            }
+            dispatch({
+              type: 'UPDATE_SET_RESULT',
+              exerciseIndex: state.currentExerciseIndex,
+              setNumber: lastSet.setNumber,
+              reps: value.reps,
+              weightKg: value.weightKg,
+            });
+            // The next set starts from the number just corrected.
+            dispatch({ type: 'SET_DRAFT', reps: value.reps, weightKg: value.weightKg });
+            setEditing(null);
+          }}
+        />
+      )}
+
+      {editing === 'exercise' && exercise && record && (
+        <ExerciseResultEdit
+          exercise={exercise}
+          record={record}
+          onClose={() => setEditing(null)}
+          onSave={(value) => {
+            dispatch({
+              type: 'SET_EXERCISE_RESULT',
+              exerciseIndex: state.currentExerciseIndex,
+              sets: value.sets,
+              reps: value.reps[0] ?? 0,
+              repsBySet: value.reps,
+            });
             setEditing(null);
           }}
         />
