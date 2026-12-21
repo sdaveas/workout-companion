@@ -19,35 +19,60 @@ let audio: AudioContext | null = null;
 
 /** `currentTime` when the page was last hidden, for spotting a stopped clock. */
 let hiddenAt: number | null = null;
+/** Wall clock at the same moment: a context can advance a little, then freeze. */
+let hiddenWall: number | null = null;
+
+const now = () => (typeof performance !== 'undefined' ? performance.now() : null);
+
+function discard(ac: AudioContext) {
+  if (audio !== ac) return;
+  audio = null;
+  try {
+    void ac.close();
+  } catch {
+    /* already gone */
+  }
+}
 
 /**
  * The context to play into, replacing a dead one.
  *
  * iOS does not give the audio session back cleanly. WebKit parks the context as
- * `interrupted` (a state the spec does not have), and it can also report `running`
- * while its clock has stopped; in both cases `resume()` stops working for the rest of
- * the session (WebKit bug 273511, and the suspend/resume workaround makes it worse on
- * some versions). Nothing survives between cues here — every note is its own
- * oscillator — so the dead context is closed and a new one is created in the same
- * call, inside whatever tap or timer needed it.
+ * `interrupted` or `suspended` (a state the spec does not have for a backgrounded
+ * context), and it can also report `running` while its clock has stopped; in all
+ * those cases `resume()` stops working for the rest of the session (WebKit bug
+ * 273511, and the suspend/resume workaround makes it worse on some versions).
+ * Nothing survives between cues here — every note is its own oscillator — so the
+ * dead context is closed and a new one is created in the same call, inside whatever
+ * tap or timer needed it.
  */
 function context(): AudioContext | null {
   if (typeof AudioContext === 'undefined') return null;
   const state = audio ? String(audio.state) : null;
+  const audioElapsed =
+    audio && hiddenAt !== null ? (audio as AudioContext).currentTime - hiddenAt : 0;
+  const wallNow = now();
+  const wallElapsed =
+    hiddenWall !== null && wallNow !== null ? wallNow - hiddenWall : 0;
   const frozen =
-    state === 'running' && hiddenAt !== null && (audio as AudioContext).currentTime - hiddenAt < 0.05;
-  if (audio && (state === 'interrupted' || state === 'closed' || frozen)) {
-    try {
-      void audio.close();
-    } catch {
-      /* already gone */
-    }
-    audio = null;
+    state === 'running' &&
+    hiddenAt !== null &&
+    (audioElapsed < 0.05 || (wallElapsed > 250 && audioElapsed < wallElapsed / 2));
+  // A context that was suspended by leaving the app stays silent if resumed on iOS;
+  // replace it. The `hiddenAt` check keeps a brand-new, never-unlocked context on the
+  // ordinary resume path below.
+  const parked = state === 'suspended' && hiddenAt !== null;
+  if (audio && (state === 'interrupted' || state === 'closed' || frozen || parked)) {
+    discard(audio);
   }
   hiddenAt = null;
+  hiddenWall = null;
   audio ??= new AudioContext();
   // A context made before any tap starts suspended; resume is what a gesture unlocks.
-  if (audio.state !== 'running') void audio.resume().catch(() => undefined);
+  if (audio.state !== 'running') {
+    const ac = audio;
+    void ac.resume().catch(() => discard(ac));
+  }
   return audio;
 }
 
@@ -62,6 +87,7 @@ if (typeof window !== 'undefined') {
     if (!audio) return;
     if (document.visibilityState === 'hidden') {
       hiddenAt = audio.currentTime;
+      hiddenWall = now();
       return;
     }
     // Back: repair now, so the cue that fires a second later has something to play into.
@@ -122,8 +148,10 @@ function tone(kind: Cue) {
   // A note written into a context that is not running is silent and gone, so it waits
   // for the resume the gesture started.
   void ac.resume()
-    .then(() => play(ac, kind))
-    .catch(() => undefined);
+    .then(() => {
+      if (audio === ac) play(ac, kind);
+    })
+    .catch(() => discard(ac));
 }
 
 function buzz(kind: Cue) {

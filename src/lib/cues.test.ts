@@ -61,6 +61,7 @@ beforeEach(() => {
 
 afterEach(() => {
   Reflect.deleteProperty(navigator, 'vibrate');
+  vi.restoreAllMocks();
   vi.unstubAllGlobals();
 });
 
@@ -121,6 +122,47 @@ describe('cue', () => {
     visibility('visible');
     expect(made.length).toBe(1);
     expect(latest().state).toBe('running');
+  });
+
+  it('replaces a context left suspended after another app took the audio session', async () => {
+    const cue = await load();
+    cue('set');
+    const dead = latest();
+    visibility('hidden');
+    dead.state = 'suspended';
+    dead.currentTime = 12;
+    visibility('visible');
+    expect(dead.state).toBe('closed');
+    expect(made.length).toBe(2);
+  });
+
+  it('replaces a context whose clock moved briefly, then froze while hidden', async () => {
+    const perf = vi.spyOn(performance, 'now');
+    let clock = 1000;
+    perf.mockImplementation(() => clock);
+    const cue = await load();
+    cue('set');
+    const dead = latest();
+    visibility('hidden');
+    // iOS lets the clock tick for a moment before parking it.
+    dead.currentTime = 0.2;
+    clock = 11000;
+    visibility('visible');
+    expect(dead.state).toBe('closed');
+    expect(made.length).toBe(2);
+  });
+
+  it('discards a context whose resume fails, so the next cue builds a fresh one', async () => {
+    const cue = await load();
+    cue('set');
+    const dead = latest();
+    dead.state = 'suspended';
+    dead.resume = () => Promise.reject(new Error('blocked'));
+    cue('set');
+    await vi.waitFor(() => expect(dead.state).toBe('closed'));
+    cue('set');
+    expect(made.length).toBe(2);
+    expect(notes()).toBe(2);
   });
 
   it('resumes a context that was made before any tap', async () => {
