@@ -19,8 +19,8 @@ export function decodeLinkPayload(param: string): string {
  * `/share/<payload>` path; the result is always the hash form the router reads.
  */
 export function addLinkHash(text: string): string | null {
-  const hash = text.match(/#\/add\/[\w-]+/)?.[0];
-  if (hash) return hash;
-  const path = text.match(/\/share\/([\w-]+)/)?.[1];
-  return path ? `#/add/${path}` : null;
+  const hash = text.match(/#\/(?:share|add)\/([\w-]+)/)?.[1];
+  if (hash) return `#/share/${hash}`;
+  const path = text.match(/\/(?:share|add)\/([\w-]+)/)?.[1];
+  return path ? `#/share/${path}` : null;
 }

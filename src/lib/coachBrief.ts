@@ -71,6 +71,8 @@ export function sessionLines(row: SessionRow, opts: { programFirst?: boolean } =
 /** The last section of a brief: what the coach is being asked to give back. */
 export const WANT_REVIEW = 'Change the program so it survives what the history shows.';
 export const WANT_NEW = 'Tell me what the history says, then what you would change.';
+export const WANT_SHARED =
+  'I was sent this program. Explain what it trains and how I could adapt it to me.';
 
 /**
  * The first line of a brief. The URL travels in the brief, so a coach that has never
@@ -89,10 +91,13 @@ export function coachBrief({
   program,
   sessions,
   now = Date.now(),
+  want: asked,
 }: {
   program: Program | null;
   sessions: SessionRow[];
   now?: number;
+  /** What the coach is asked to give back; defaults by whether a program is present. */
+  want?: string;
 }): string {
   const mine = program ? sessions.filter((row) => row.programId === program.id) : sessions;
   const recent = [...mine].sort((a, b) => dateOf(b) - dateOf(a));
@@ -115,7 +120,7 @@ export function coachBrief({
       ? `## History\n${history.join('\n')}`
       : '## History\nNothing logged yet.';
 
-  const want = program ? `## What I want\n${WANT_REVIEW}` : `## What I want\n${WANT_NEW}`;
+  const want = `## What I want\n${asked ?? (program ? WANT_REVIEW : WANT_NEW)}`;
 
   return [briefHead(now), ...blocks, historyBlock, want].join('\n\n');
 }

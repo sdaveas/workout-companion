@@ -18,7 +18,7 @@ import { ScreenHeader } from './components/ui/ScreenHeader';
 
 const KNOWN = new Set([
   'programs',
-  'add',
+  'share',
   'paste',
   'p',
   'coach',
@@ -48,7 +48,7 @@ export function App() {
   return (
     <div className="min-h-dvh bg-ink text-body">
       {route.name === 'programs' && <Programs />}
-      {route.name === 'add' && <AddShared payload={route.param ?? ''} />}
+      {route.name === 'share' && <AddShared payload={route.param ?? ''} />}
       {route.name === 'paste' && <PasteProgram from={route.param ?? undefined} />}
       {route.name === 'p' && <PasteProgram initial={decodeLinkPayload(route.param ?? '')} />}
       {route.name === 'coach' && <Coach programId={route.param ?? undefined} />}

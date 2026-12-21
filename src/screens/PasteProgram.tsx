@@ -99,7 +99,7 @@ export function PasteProgram({ initial, from }: { initial?: string; from?: strin
 
   /** Read a reply, a program, or a program link — whatever came in. */
   function take(raw: string) {
-    // A friend's share link (`#/add/…`) is opened here, in this app's storage.
+    // A friend's share link (`#/share/…`) is opened here, in this app's storage.
     const link = addLinkHash(raw);
     if (link) {
       window.location.hash = link;

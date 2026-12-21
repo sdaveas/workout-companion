@@ -32,9 +32,10 @@ describe('a program carried in a link', () => {
   });
 
   it('finds a share link pasted into the app, and only that', () => {
-    expect(addLinkHash(`${APP_URL}#/add/AbC-12_x`)).toBe('#/add/AbC-12_x');
-    expect(addLinkHash(`Here: [Workout](${APP_URL}#/add/AbC-12_x) enjoy`)).toBe('#/add/AbC-12_x');
-    expect(addLinkHash('https://workout.br3.space/share/AbC-12_x?v=8')).toBe('#/add/AbC-12_x');
+    expect(addLinkHash(`${APP_URL}#/share/AbC-12_x`)).toBe('#/share/AbC-12_x');
+    expect(addLinkHash(`${APP_URL}#/add/AbC-12_x`)).toBe('#/share/AbC-12_x');
+    expect(addLinkHash(`Here: [Workout](${APP_URL}#/share/AbC-12_x) enjoy`)).toBe('#/share/AbC-12_x');
+    expect(addLinkHash('https://workout.br3.space/share/AbC-12_x?v=8')).toBe('#/share/AbC-12_x');
     expect(addLinkHash(`${APP_URL}#/p/{"id":"x"}`)).toBeNull();
     expect(addLinkHash('no link here')).toBeNull();
   });

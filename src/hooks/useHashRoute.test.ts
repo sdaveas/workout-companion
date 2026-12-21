@@ -22,10 +22,13 @@ describe('hash routes', () => {
   });
 
   it('reads a /share/<payload> path onto the same screen as the hash form', () => {
-    const add = { name: 'add', param: 'abc123', rest: [] };
-    expect(parseHash('', '/share/abc123')).toEqual(add);
-    expect(parseHash('', '/workout/share/abc123/')).toEqual(add);
-    expect(parseHash('#/share/abc123')).toEqual(add);
+    const share = { name: 'share', param: 'abc123', rest: [] };
+    expect(parseHash('', '/share/abc123')).toEqual(share);
+    expect(parseHash('', '/workout/share/abc123/')).toEqual(share);
+    expect(parseHash('#/share/abc123')).toEqual(share);
+    // Older links kept `/add` in the hash; they open the same screen.
+    expect(parseHash('#/add/abc123')).toEqual(share);
+    expect(parseHash('', '/add/abc123')).toEqual(share);
   });
 
   it('sends an unknown path home', () => {

@@ -27,13 +27,15 @@ export function ExerciseMotion({
   slug: string;
   className?: string;
 }) {
-  const base = `exercises/${slug}`;
+  // Absolute to the app root: a share link is `/share/<payload>`, so a relative
+  // `exercises/...` would resolve under `/share/` and 404.
+  const base = `${import.meta.env.BASE_URL}exercises/${slug}`;
   const [egg, setEgg] = useState(() => easterEggFor(slug, Math.random()));
 
   if (egg) {
     return (
       <img
-        src={egg}
+        src={`${import.meta.env.BASE_URL}${egg}`}
         alt=""
         onError={() => setEgg(null)}
         className={`rounded-2xl border border-line object-cover ${className}`}

@@ -14,7 +14,7 @@ export interface Route {
  * `public/404.html` never gets a turn. `null` when the path is not a share link.
  */
 function sharePath(pathname: string): string | null {
-  const match = pathname.match(/\/share\/([A-Za-z0-9_-]+)\/?$/);
+  const match = pathname.match(/\/(?:share|add)\/([A-Za-z0-9_-]+)\/?$/);
   return match ? `share/${match[1]}` : null;
 }
 
@@ -23,8 +23,9 @@ export function parseHash(hash: string, pathname = ''): Route {
   // A program carried in a link is raw json, and json holds slashes: keep it whole.
   if (path.startsWith('p/')) return { name: 'p', param: path.slice(2), rest: [] };
   const [name = '', param = null, ...rest] = path.split('/');
-  // `/share/<payload>` and `#/share/<payload>` are one screen: the one that reads a payload.
-  if (name === 'share') return { name: 'add', param, rest };
+  // `/share/<payload>`, `#/share/<payload>` and old `#/add/<payload>` links are one
+  // screen: the one that reads a payload.
+  if (name === 'share' || name === 'add') return { name: 'share', param, rest };
   return { name: name || 'home', param, rest };
 }
 

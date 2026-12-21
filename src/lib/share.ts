@@ -3,8 +3,8 @@ import { parseProgram, type ParseResult } from '../schemas/program';
 import { EXERCISE_LIBRARY } from '../data/exercises';
 import { slug } from '../lib/buildProgram';
 
-/** A program travels inside the link: `#/add/<payload>`. Nothing is hosted, nothing is sent. */
-export const SHARE_PATH = '#/add/';
+/** A program travels inside the link: `#/share/<payload>`. Nothing is hosted, nothing is sent. */
+export const SHARE_PATH = '#/share/';
 
 /**
  * Links are read on a phone, so the payload carries the training plan only:
@@ -48,7 +48,12 @@ interface PlanRow {
 }
 
 /** The canonical program JSON the importer parses. Both wires end here. */
-function programJson(name: string, rows: PlanRow[], day?: string): string {
+function programJson(
+  name: string,
+  rows: PlanRow[],
+  day?: string,
+  meta?: { description?: string; estimatedDurationMinutes?: number | null },
+): string {
   const seen = new Set<string>();
   const exercises = rows.map((row, i) => {
     let id = slug(row.name) || `exercise-${i + 1}`;
@@ -71,7 +76,11 @@ function programJson(name: string, rows: PlanRow[], day?: string): string {
     schema_version: 1,
     id: slug(name),
     name,
+    ...(meta?.description ? { description: meta.description } : {}),
     ...(day ? { schedule: { day } } : {}),
+    ...(meta?.estimatedDurationMinutes
+      ? { estimated_duration_minutes: meta.estimatedDurationMinutes }
+      : {}),
     exercises,
   });
 }
@@ -195,6 +204,10 @@ class Reader {
   private at = 0;
   constructor(private readonly bytes: Uint8Array) {}
 
+  hasMore(): boolean {
+    return this.at < this.bytes.length;
+  }
+
   varint(): number {
     let shift = 0;
     let value = 0;
@@ -274,6 +287,14 @@ function packPrograms(programs: Program[], performed?: Performed): Uint8Array {
     }
   }
 
+  // Metadata rides after the plan, where an older build simply stops reading. It is
+  // only what makes the receiver's preview feel like the program, not a teaser.
+  varint(out, programs.length);
+  for (const program of programs) {
+    writeString(out, program.description ?? '');
+    varint(out, program.estimatedDurationMinutes ?? 0);
+  }
+
   return new Uint8Array(out);
 }
 
@@ -311,7 +332,7 @@ function unpackPrograms(bytes: Uint8Array, hasNextRest = true): SharedPrograms {
   const count = reader.varint();
   if (count < 1 || count > 50) throw new Error('bad program count');
 
-  const programs: Program[] = [];
+  const plans: { name: string; rows: PlanRow[] }[] = [];
   let performed: Performed | undefined;
   for (let p = 0; p < count; p += 1) {
     const name = reader.string();
@@ -341,8 +362,30 @@ function unpackPrograms(bytes: Uint8Array, hasNextRest = true): SharedPrograms {
       });
     }
     if (reader.varint() === 1) performed = readNumbers(reader, exerciseCount);
+    plans.push({ name, rows });
+  }
 
-    const parsed = parseProgram(programJson(name, rows));
+  // Older links end right after the plan; metadata is optional trailing data.
+  const meta = plans.map(() => ({
+    description: undefined as string | undefined,
+    estimatedDurationMinutes: null as number | null,
+  }));
+  if (reader.hasMore()) {
+    const metaCount = reader.varint();
+    if (metaCount !== plans.length) throw new Error('bad metadata');
+    for (let p = 0; p < metaCount; p += 1) {
+      const description = reader.string();
+      const duration = reader.varint();
+      meta[p] = {
+        description: description || undefined,
+        estimatedDurationMinutes: duration > 0 ? duration : null,
+      };
+    }
+  }
+
+  const programs: Program[] = [];
+  for (const [p, plan] of plans.entries()) {
+    const parsed = parseProgram(programJson(plan.name, plan.rows, undefined, meta[p]));
     if (!parsed.ok) return parsed;
     programs.push(parsed.program);
   }
@@ -539,6 +582,6 @@ export function payloadFromUrl(url: string): string | null {
   if (inPath) return inPath[1];
   const inQuery = parsed.searchParams.get('d');
   if (inQuery && /^[A-Za-z0-9_-]+$/.test(inQuery)) return inQuery;
-  const inHash = parsed.hash.match(/#\/add\/([A-Za-z0-9_-]+)/);
+  const inHash = parsed.hash.match(/#\/(?:share|add)\/([A-Za-z0-9_-]+)/);
   return inHash ? inHash[1] : null;
 }
