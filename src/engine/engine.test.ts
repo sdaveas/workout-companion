@@ -417,6 +417,82 @@ describe('per-hand sets', () => {
     expect(s.exerciseRecords[0].sets[2].skipped).toBe(false);
     expect(s.status).toBe('exercise_active');
   });
+
+  it('splits a normal exercise into hand pairs and merges them back at the current set', () => {
+    let s = started(); // push-ups, 3 normal sets, first set complete → resting on set 2
+    s = reduce(s, { type: 'COMPLETE_SET', now: T0, reps: 9, weightKg: null });
+
+    s = reduce(s, { type: 'SET_PER_HAND', now: T0 + 1_000, perHand: true });
+    expect(s.program.exercises[0].perHand).toBe(true);
+    expect(s.status).toBe('resting');
+    expect(s.currentSetIndex).toBe(2);
+    expect(s.exerciseRecords[0].sets.map((x) => x.side)).toEqual([
+      'left',
+      'right',
+      'left',
+      'right',
+      'left',
+      'right',
+    ]);
+    expect(s.exerciseRecords[0].sets.slice(0, 2).every((x) => x.completed && x.actualReps === 9)).toBe(
+      true,
+    );
+    expect(s.exerciseRecords[0].sets[2].completed).toBe(false);
+
+    s = reduce(s, { type: 'SKIP_REST', now: T0 + 2_000 });
+    s = reduce(s, { type: 'COMPLETE_SET', now: T0 + 5_000, reps: 7, weightKg: null }); // left hand
+    expect(s.currentSetIndex).toBe(3);
+    s = reduce(s, { type: 'SET_PER_HAND', now: T0 + 6_000, perHand: false });
+    expect(s.program.exercises[0].perHand).toBe(false);
+    expect(s.exerciseRecords[0].sets).toHaveLength(3);
+    expect(s.currentSetIndex).toBe(1);
+    expect(s.exerciseRecords[0].sets[0]).toMatchObject({
+      side: null,
+      completed: true,
+      actualReps: 9,
+    });
+    expect(s.exerciseRecords[0].sets[1]).toMatchObject({
+      side: null,
+      completed: false,
+      actualReps: null,
+    });
+  });
+
+  it('splits a hand set back into one set after both hands are logged', () => {
+    let s = startedOneArm();
+    s = reduce(s, { type: 'COMPLETE_SET', now: T0, reps: 8, weightKg: 5 });
+    s = reduce(s, { type: 'COMPLETE_SET', now: T0 + 1_000, reps: 9, weightKg: 5 });
+    expect(s.status).toBe('resting');
+    expect(s.currentSetIndex).toBe(2);
+
+    s = reduce(s, { type: 'SET_PER_HAND', now: T0 + 2_000, perHand: false });
+    expect(s.currentSetIndex).toBe(1);
+    expect(s.exerciseRecords[0].sets.map((x) => x.side)).toEqual([null, null]);
+    expect(s.exerciseRecords[0].sets[0]).toMatchObject({
+      setNumber: 1,
+      completed: true,
+      actualReps: 9,
+      actualWeightKg: 5,
+    });
+    expect(s.exerciseRecords[0].sets[1].completed).toBe(false);
+  });
+
+  it('toggles the first exercise on the preview and refuses a finished exercise', () => {
+    const ready = createSession(program, T0, 'sid');
+    const toggled = reduce(ready, { type: 'SET_PER_HAND', now: T0, perHand: true });
+    expect(toggled.exerciseRecords[0].sets).toHaveLength(program.exercises[0].sets * 2);
+    expect(toggled.exerciseRecords[0].sets[0].side).toBe('left');
+
+    let done = started();
+    for (let i = 0; i < 3; i += 1) {
+      done = reduce(done, { type: 'COMPLETE_SET', now: T0, reps: 8, weightKg: null });
+      if (done.status === 'resting') done = reduce(done, { type: 'SKIP_REST', now: T0 });
+    }
+    expect(done.status).toBe('exercise_complete');
+    expect(() =>
+      reduce(done, { type: 'SET_PER_HAND', now: T0 + 1_000, perHand: true }),
+    ).toThrow(InvalidTransition);
+  });
 });
 
 describe('undo', () => {
