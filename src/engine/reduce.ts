@@ -44,6 +44,18 @@ function currentExercise(s: WorkoutState) {
   return s.program.exercises[s.currentExerciseIndex];
 }
 
+/** The other hand of a per-hand set: left's mate is the row after, right's the row before. */
+function handMate(sets: SetRecord[], index: number): number | null {
+  const side = sets[index]?.side;
+  if (side === 'left') {
+    return sets[index + 1]?.side === 'right' ? index + 1 : null;
+  }
+  if (side === 'right') {
+    return sets[index - 1]?.side === 'left' ? index - 1 : null;
+  }
+  return null;
+}
+
 function clearedRest(): Pick<
   WorkoutState,
   'restStartedAt' | 'restDurationMs' | 'restPausedMs'
@@ -177,11 +189,16 @@ function completeSet(
   s: WorkoutState,
   e: Extract<WorkoutEvent, { type: 'COMPLETE_SET' }>,
 ): WorkoutState {
-  const reps = checkReps(e.reps);
-  const weightKg = checkWeight(e.weightKg);
   const exercise = currentExercise(s);
   const index = s.currentSetIndex;
   const sets = currentSets(s);
+  const mate = handMate(sets, index);
+  // Both hands share one rep count: the right hand always takes the left's number.
+  const leftReps = mate != null && sets[mate].side === 'left' && sets[mate].actualReps != null
+    ? sets[mate].actualReps
+    : null;
+  const reps = leftReps ?? checkReps(e.reps);
+  const weightKg = checkWeight(e.weightKg);
 
   const updatedSets = sets.map((set, i) =>
     i === index
@@ -419,6 +436,7 @@ function updateSetResult(
 
   const reps = checkReps(e.reps);
   const weightKg = checkWeight(e.weightKg);
+  const pair = handMate(record.sets, e.setNumber - 1);
 
   return {
     ...s,
@@ -427,7 +445,11 @@ function updateSetResult(
         ? {
             ...r,
             sets: r.sets.map((x, j) =>
-              j === e.setNumber - 1 ? { ...x, actualReps: reps, actualWeightKg: weightKg } : x,
+              j === e.setNumber - 1
+                ? { ...x, actualReps: reps, actualWeightKg: weightKg }
+                : j === pair
+                  ? { ...x, actualReps: reps }
+                  : x,
             ),
           }
         : r,
@@ -439,7 +461,24 @@ function setDraft(
   s: WorkoutState,
   e: Extract<WorkoutEvent, { type: 'SET_DRAFT' }>,
 ): WorkoutState {
-  return { ...s, draft: { reps: checkReps(e.reps), weightKg: checkWeight(e.weightKg) } };
+  const reps = checkReps(e.reps);
+  const weightKg = checkWeight(e.weightKg);
+  // Bumping reps on the right hand is a correction for the pair: carry it back to the
+  // left row already logged for this set.
+  const sets = currentSets(s);
+  const mate = handMate(sets, s.currentSetIndex);
+  const exerciseRecords =
+    mate != null && sets[mate].side === 'left'
+      ? s.exerciseRecords.map((r, i) =>
+          i === s.currentExerciseIndex
+            ? {
+                ...r,
+                sets: r.sets.map((x, j) => (j === mate ? { ...x, actualReps: reps } : x)),
+              }
+            : r,
+        )
+      : s.exerciseRecords;
+  return { ...s, draft: { reps, weightKg }, exerciseRecords };
 }
 
 function pause(s: WorkoutState, e: { now: number }): WorkoutState {

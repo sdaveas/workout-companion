@@ -418,6 +418,49 @@ describe('per-hand sets', () => {
     expect(s.status).toBe('exercise_active');
   });
 
+  it('records the left hand rep count for the right, even if the event says otherwise', () => {
+    let s = startedOneArm();
+    s = reduce(s, { type: 'COMPLETE_SET', now: T0, reps: 10, weightKg: 5 });
+    s = reduce(s, { type: 'COMPLETE_SET', now: T0 + 1_000, reps: 15, weightKg: 5 });
+    expect(s.exerciseRecords[0].sets.slice(0, 2).map((x) => x.actualReps)).toEqual([10, 10]);
+  });
+
+  it('carries a right-hand draft bump back to the left row already logged', () => {
+    let s = startedOneArm();
+    s = reduce(s, { type: 'COMPLETE_SET', now: T0, reps: 10, weightKg: 5 });
+    s = reduce(s, { type: 'SET_DRAFT', now: T0 + 500, reps: 15, weightKg: 5 });
+    expect(s.exerciseRecords[0].sets[0].actualReps).toBe(15);
+    s = reduce(s, { type: 'COMPLETE_SET', now: T0 + 1_000, reps: 15, weightKg: 5 });
+    expect(s.exerciseRecords[0].sets.slice(0, 2).map((x) => x.actualReps)).toEqual([15, 15]);
+  });
+
+  it('applies a bump made during the break to both hands of the next set', () => {
+    let s = startedOneArm();
+    s = reduce(s, { type: 'COMPLETE_SET', now: T0, reps: 10, weightKg: 5 });
+    s = reduce(s, { type: 'COMPLETE_SET', now: T0 + 1_000, reps: 10, weightKg: 5 });
+    expect(s.status).toBe('resting');
+    s = reduce(s, { type: 'SET_DRAFT', now: T0 + 2_000, reps: 12, weightKg: 5 });
+    s = reduce(s, { type: 'SKIP_REST', now: T0 + 3_000 });
+    s = reduce(s, { type: 'COMPLETE_SET', now: T0 + 4_000, reps: 12, weightKg: 5 });
+    s = reduce(s, { type: 'COMPLETE_SET', now: T0 + 5_000, reps: 12, weightKg: 5 });
+    expect(s.exerciseRecords[0].sets.slice(2, 4).map((x) => x.actualReps)).toEqual([12, 12]);
+  });
+
+  it('mirrors a corrected set result across both hands', () => {
+    let s = startedOneArm();
+    s = reduce(s, { type: 'COMPLETE_SET', now: T0, reps: 8, weightKg: 5 });
+    s = reduce(s, { type: 'COMPLETE_SET', now: T0 + 1_000, reps: 8, weightKg: 5 });
+    s = reduce(s, {
+      type: 'UPDATE_SET_RESULT',
+      now: T0 + 2_000,
+      exerciseIndex: 0,
+      setNumber: 2,
+      reps: 11,
+      weightKg: 5,
+    });
+    expect(s.exerciseRecords[0].sets.slice(0, 2).map((x) => x.actualReps)).toEqual([11, 11]);
+  });
+
   it('splits a normal exercise into hand pairs and merges them back at the current set', () => {
     let s = started(); // push-ups, 3 normal sets, first set complete → resting on set 2
     s = reduce(s, { type: 'COMPLETE_SET', now: T0, reps: 9, weightKg: null });
@@ -460,8 +503,8 @@ describe('per-hand sets', () => {
 
   it('splits a hand set back into one set after both hands are logged', () => {
     let s = startedOneArm();
-    s = reduce(s, { type: 'COMPLETE_SET', now: T0, reps: 8, weightKg: 5 });
-    s = reduce(s, { type: 'COMPLETE_SET', now: T0 + 1_000, reps: 9, weightKg: 5 });
+    s = reduce(s, { type: 'COMPLETE_SET', now: T0, reps: 9, weightKg: 5 });
+    s = reduce(s, { type: 'COMPLETE_SET', now: T0 + 1_000, reps: 8, weightKg: 5 });
     expect(s.status).toBe('resting');
     expect(s.currentSetIndex).toBe(2);
 

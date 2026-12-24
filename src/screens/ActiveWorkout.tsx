@@ -520,10 +520,6 @@ export function ActiveWorkout() {
     breakSource === 'resting' && state.currentSetIndex > 0
       ? (record?.sets[state.currentSetIndex - 1] ?? null)
       : null;
-  const lastLeft =
-    lastSet?.side === 'right' && record && state.currentSetIndex >= 2
-      ? (record.sets[state.currentSetIndex - 2] ?? null)
-      : null;
   /** What a finished exercise recorded, for the break's sets/reps stepper. */
   const doneSets =
     record?.completedAt != null && exercise ? record.sets.length / (exercise.perHand ? 2 : 1) : 0;
@@ -533,11 +529,9 @@ export function ActiveWorkout() {
     (n, set) => n + (set.actualWeightKg ?? 0) * (set.actualReps ?? 0),
     0,
   );
-  const resultLine = (set: SetRecord, left: SetRecord | null) => {
+  /** One rep count per set, even per hand: both hands always record the same reps. */
+  const resultLine = (set: SetRecord) => {
     const unit = set.actualWeightKg != null ? ` · ${formatWeight(set.actualWeightKg, set.side != null)}` : '';
-    if (set.side === 'right' && left) {
-      return `L ${left.actualReps ?? 0} · R ${set.actualReps ?? 0} reps${unit}`;
-    }
     return `${set.actualReps ?? 0} reps${unit}`;
   };
   const exerciseDone = exercise && record ? record.sets.filter((set) => set.completed) : [];
@@ -898,7 +892,7 @@ export function ActiveWorkout() {
               </p>
             </div>
             <p className="mt-0.5 truncate text-row font-semibold tabular-nums">
-              {resultLine(lastSet, lastLeft)}
+              {resultLine(lastSet)}
             </p>
             <p className="truncate text-body text-muted">
               {`${formatSet(lastSet.side, lastSet.setNumber, record.sets.length)} · ${exercise?.name ?? ''}`}
