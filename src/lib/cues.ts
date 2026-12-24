@@ -24,6 +24,26 @@ let hiddenWall: number | null = null;
 
 const now = () => (typeof performance !== 'undefined' ? performance.now() : null);
 
+/** Wall and audio clock at the last healthy check: catches a frozen context when the
+    page never saw a visibility change (app switcher, split view). */
+let lastWall = 0;
+let lastTime = 0;
+
+/**
+ * iOS hands Web Audio the "playback" category by default, which pauses whatever music
+ * is playing the moment a context exists. "ambient" mixes with it. It must be set before
+ * the context is made, and iOS can reset it when focus moves, so it is re-applied on
+ * every new context rather than once at module load.
+ */
+function mixWithOthers() {
+  try {
+    const session = (navigator as { audioSession?: { type: string } }).audioSession;
+    if (session) session.type = 'ambient';
+  } catch {
+    /* older Safari exposes audioSession but not a writable type */
+  }
+}
+
 function discard(ac: AudioContext) {
   if (audio !== ac) return;
   audio = null;
@@ -62,16 +82,29 @@ function context(): AudioContext | null {
   // replace it. The `hiddenAt` check keeps a brand-new, never-unlocked context on the
   // ordinary resume path below.
   const parked = state === 'suspended' && hiddenAt !== null;
-  if (audio && (state === 'interrupted' || state === 'closed' || frozen || parked)) {
+  const stalled =
+    state === 'running' &&
+    lastWall !== 0 &&
+    wallNow !== null &&
+    wallNow - lastWall > 1000 &&
+    (audio as AudioContext).currentTime - lastTime < 0.05;
+  if (audio && (state === 'interrupted' || state === 'closed' || frozen || parked || stalled)) {
     discard(audio);
+    lastWall = 0;
   }
   hiddenAt = null;
   hiddenWall = null;
-  audio ??= new AudioContext();
+  if (!audio) {
+    mixWithOthers();
+    audio = new AudioContext();
+  }
   // A context made before any tap starts suspended; resume is what a gesture unlocks.
   if (audio.state !== 'running') {
     const ac = audio;
     void ac.resume().catch(() => discard(ac));
+  } else if (wallNow !== null) {
+    lastWall = wallNow;
+    lastTime = audio.currentTime;
   }
   return audio;
 }

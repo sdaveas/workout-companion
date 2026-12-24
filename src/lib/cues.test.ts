@@ -73,6 +73,35 @@ const visibility = (state: 'hidden' | 'visible') => {
 };
 
 describe('cue', () => {
+  it('asks iOS to mix cues over music, and re-asks whenever a context is replaced', async () => {
+    const session = { type: 'auto' };
+    Object.defineProperty(navigator, 'audioSession', { value: session, configurable: true });
+    const cue = await load();
+    cue('set');
+    expect(session.type).toBe('ambient');
+    session.type = 'playback';
+    latest().state = 'interrupted';
+    cue('set');
+    expect(made.length).toBe(2);
+    expect(session.type).toBe('ambient');
+    Reflect.deleteProperty(navigator, 'audioSession');
+  });
+
+  it('spots a context left running with a stopped clock without a visibility change', async () => {
+    const perf = vi.spyOn(performance, 'now');
+    let clock = 1000;
+    perf.mockImplementation(() => clock);
+    const cue = await load();
+    cue('set');
+    const dead = latest();
+    // Focus went elsewhere: wall time passed, the audio clock never moved.
+    clock = 5000;
+    cue('set');
+    expect(dead.state).toBe('closed');
+    expect(made.length).toBe(2);
+    expect(notes()).toBe(2);
+  });
+
   it('confirms a logged set with one short buzz and one blip', async () => {
     const cue = await load();
     cue('set');

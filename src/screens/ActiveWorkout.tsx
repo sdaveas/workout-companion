@@ -35,9 +35,6 @@ const RUNNING: WorkoutState['status'][] = ['exercise_active', 'resting', 'exerci
 /** A double-tap on the preview's Start must not land on the set's primary button. */
 const STAGE_GUARD_MS = 700;
 
-/** How many upcoming exercises the break between exercises lists. */
-const BREAK_LIST_MAX = 3;
-
 /** How long the closing hand stays ticked before the rest screen takes over. */
 const HAND_TICK_MS = 600;
 
@@ -572,11 +569,6 @@ export function ActiveWorkout() {
         )
       : null;
 
-  const laterCount = Math.max(
-    0,
-    state.program.exercises.length - (state.currentExerciseIndex + 1) - BREAK_LIST_MAX,
-  );
-
   const slug = exercise ? figureSlug(exercise.name) : null;
   const nextSlug = nextExercise ? figureSlug(nextExercise.name) : null;
   const hasDetails =
@@ -1015,22 +1007,14 @@ export function ActiveWorkout() {
               </Button>
             )}
 
-            {/* The next three are enough to plan the break; the rest would squeeze the
-                drawing to a smudge on a small phone. The ready screen has the full plan. */}
+            {/* Every remaining exercise, not a capped preview: the stage already scrolls,
+                so a longer plan is reachable instead of hidden behind a count. */}
             <ExerciseOverview
               className="mt-2 shrink-0"
-              exercises={state.program.exercises.slice(
-                state.currentExerciseIndex + 1,
-                state.currentExerciseIndex + 1 + BREAK_LIST_MAX,
-              )}
+              exercises={state.program.exercises.slice(state.currentExerciseIndex + 1)}
               firstNumber={state.currentExerciseIndex + 2}
               activeId={nextExercise.id}
             />
-            {laterCount > 0 && (
-              <p className="shrink-0 pt-1 text-body text-muted [@media(max-height:948px)]:hidden">
-                +{laterCount} more
-              </p>
-            )}
             <div className="mt-2 flex min-h-[24%] flex-1 items-center justify-center">
               {nextSlug ? (
                 <ExerciseMotion slug={nextSlug} className="h-full max-h-56 w-full" />
