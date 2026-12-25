@@ -5,11 +5,9 @@ https://workout.br3.space/
 Personal workout execution PWA. Import a program as JSON, run it set by set, offline.
 
 The app used to live at `https://sdaveas.github.io/workout-companion/`. Browser storage
-belongs to an origin and does not follow a domain, so the old copy keeps its own data:
-Home offers **Move**, which opens that copy in a popup and lets it hand the programs and
-history over. The copy is still served at `https://sdaveas.github.io/workout-door/` for
-exactly that — a plain visit there redirects to the new address, and `?stay` opens it as
-the app for a file export when the popup is blocked.
+belongs to an origin and does not follow a domain, so the old copy keeps its own data.
+The copy is still served at `https://sdaveas.github.io/workout-door/`: a plain visit
+there redirects to the new address, and `?stay` opens it as the app for a file export.
 
 - `docs/spec.md` — product contract (what).
 - `docs/designs/workout-companion.md` — design (how, and what was rejected).
