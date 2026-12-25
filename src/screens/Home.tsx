@@ -18,7 +18,6 @@ import { UserIcon } from '../components/ui/icons';
 import { ActivityGrid } from '../components/ui/ActivityGrid';
 import { SessionRow } from '../components/ui/SessionRow';
 import { AccountSheet } from '../components/ui/AccountSheet';
-import { MoveBanner } from '../components/ui/MoveBanner';
 
 
 /**
@@ -166,7 +165,6 @@ export function Home() {
       />
 
       {error && <Banner message={error} onDismiss={clearError} />}
-      {loaded && <MoveBanner />}
 
       {card && (
         <section
